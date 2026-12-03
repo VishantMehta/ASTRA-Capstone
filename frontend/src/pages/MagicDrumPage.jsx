@@ -10,7 +10,7 @@ const DRUM_PADS = [
   { id: 'crash', label: 'Calm Chime', freq: 440, type: 'sine', decay: 0.55 },
 ];
 
-const ML_WS_BASE = (typeof __ML_WS_URL__ !== 'undefined' ? __ML_WS_URL__ : 'ws://localhost:8000').replace(/\/$/, '');
+const ML_WS_BASE = (import.meta.env.VITE_ML_WS_URL || 'ws://localhost:8000').replace(/\/$/, '');
 
 export default function MagicDrumPage() {
   const token = useSelector((state) => state.auth.token);
