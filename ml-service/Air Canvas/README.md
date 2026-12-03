@@ -1,6 +1,3 @@
-<<<<<<< HEAD
-
-=======
 # Air Drawing (Pure Python)
 
 This project now runs as a desktop Python app (OpenCV + MediaPipe).
@@ -21,4 +18,3 @@ python app.py
 - Press `Q` to quit
 
 Saved image file: `drawing.png`
->>>>>>> 8b6c19597492195a192c1d68c3b45eed5e81eb09
