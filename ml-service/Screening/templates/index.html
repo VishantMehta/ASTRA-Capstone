@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ASTRA Screening</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header><b>ASTRA</b><span>Autism Therapeutic &amp; Resource Assistant</span></header>
+  <main id="view" aria-live="polite"></main>
+  <footer>This is a screening support tool, not a diagnosis. Answers are not saved.</footer>
+  <script>const CONFIG = {{ config|tojson }};</script>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
