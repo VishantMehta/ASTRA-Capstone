@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+:root {
+  /* Caregiver Mode Palette */
+  --bg-primary: #FAF9F6;
+  --bg-secondary: #F3F1EC;
+  --surface-card: #FFFFFF;
+  --border-subtle: #E5E7EB;
+  --accent-primary: #1F6E66;
+  --accent-primary-hover: #17554F;
+  --accent-secondary: #C86D51;
+  --accent-sage: #E6F0EC;
+  --text-heading: #111827;
+  --text-body: #4B5563;
+  --font-heading: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+[data-mode="child"] {
+  /* Research-Backed Child Mode Palette */
+  --bg-primary: #F4F1EA;
+  --bg-secondary: #EAE6DC;
+  --surface-card: #DDE5D7;
+  --border-subtle: #C8D3C0;
+  --accent-primary: #4A6B82;
+  --accent-primary-hover: #3B576B;
+  --accent-secondary: #4A6B82;
+  --accent-sage: #DDE5D7;
+  --text-heading: #2C3539;
+  --text-body: #2C3539;
+}
+
+[data-mode="child"] *,
+[data-mode="child"] *::before,
+[data-mode="child"] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+[data-mode="child"] body {
+  font-size: 18px;
+  line-height: 1.75;
+}
+
+[data-mode="child"] button,
+[data-mode="child"] a[role="button"] {
+  min-height: 56px;
+}
+
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-body);
+  font-family: var(--font-body);
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-heading);
+  color: var(--text-heading);
+}
