@@ -1,0 +1,129 @@
+@relation adolescent
+
+@attribute A1_Score {0,1}
+@attribute A2_Score {0,1}
+@attribute A3_Score {0,1}
+@attribute A4_Score {0,1}
+@attribute A5_Score {0,1}
+@attribute A6_Score {0,1}
+@attribute A7_Score {0,1}
+@attribute A8_Score {0,1}
+@attribute A9_Score {0,1}
+@attribute A10_Score {0,1}
+@attribute age numeric
+@attribute gender {m,f}
+@attribute ethnicity {Hispanic,Black,White-European,'Middle Eastern ','South Asian',Others,Latino,Asian}
+@attribute jundice {yes,no}
+@attribute austim {yes,no}
+@attribute contry_of_res {Austria,AmericanSamoa,'United Kingdom',Albania,Belgium,Afghanistan,Australia,Bahrain,Azerbaijan,'United Arab Emirates','New Zealand','United States',Argentina,Jordan,Canada,Brazil,Croatia,India,Bangladesh,France,Indonesia,Egypt,Netherlands,Greenland,Bahamas,'South Africa','Viet Nam',Comoros,Portugal,Finland,Norway,Ireland,Anguilla}
+@attribute used_app_before {no,yes}
+@attribute result numeric
+@attribute age_desc {'12-16 years','12-15 years'}
+@attribute relation {Parent,Relative,Self,'Health care professional',Others}
+@attribute Class/ASD {NO,YES}
+
+@data
+0,0,0,0,0,1,0,1,1,0,15,f,Hispanic,yes,no,Austria,no,6,'12-16 years',Parent,NO
+0,0,0,0,1,0,1,1,1,1,15,m,Black,no,no,Austria,no,10,'12-16 years',Relative,NO
+0,0,0,0,0,1,0,0,0,1,12,m,?,no,no,Portugal,no,2,'12-15 years',?,NO
+0,1,1,1,1,1,0,1,1,0,14,m,White-European,yes,no,'United Kingdom',no,1,'12-16 years',Relative,YES
+0,1,1,1,1,1,1,1,1,1,16,f,?,no,no,Albania,no,7,'12-16 years',?,YES
+1,0,0,0,0,0,0,0,1,0,13,f,?,yes,no,France,no,3,'12-16 years',?,NO
+0,0,1,1,1,1,1,1,1,1,16,f,?,yes,no,'South Africa',no,6,'12-16 years',?,NO
+0,1,0,1,1,0,1,1,0,1,13,f,White-European,no,yes,Australia,no,7,'12-16 years',Parent,YES
+1,0,0,0,1,0,0,0,0,0,12,m,Black,yes,yes,Bahrain,no,6,'12-16 years',Parent,NO
+0,0,0,1,0,1,0,0,1,0,12,f,'South Asian',no,no,Azerbaijan,no,4,'12-16 years',Parent,NO
+0,0,0,0,1,1,0,1,1,0,13,f,'Middle Eastern ',yes,no,'United Arab Emirates',no,5,'12-16 years','Health care professional',NO
+1,0,0,0,0,1,0,1,1,1,12,f,White-European,no,no,Argentina,yes,3,'12-16 years',Self,NO
+1,0,1,1,1,1,0,1,1,1,12,f,Others,no,no,'United States',no,7,'12-16 years',Self,YES
+1,1,1,1,1,1,0,1,1,1,12,f,Others,no,no,'United Kingdom',no,9,'12-16 years',Relative,YES
+1,0,1,1,1,1,0,0,1,1,12,f,Others,no,no,'United Kingdom',no,8,'12-15 years',Self,YES
+1,1,0,1,1,1,1,1,1,1,15,f,White-European,no,yes,'United Kingdom',no,9,'12-16 years',Parent,YES
+1,0,0,0,1,0,0,1,0,1,12,f,Others,yes,no,'United Kingdom',no,4,'12-16 years',Others,NO
+1,0,0,1,1,1,0,1,1,1,14,f,Others,no,yes,'United Kingdom',yes,8,'12-16 years',Parent,YES
+1,1,1,1,1,0,1,0,1,1,13,f,White-European,no,no,'United Kingdom',yes,9,'12-15 years',Parent,YES
+1,1,1,0,1,1,1,0,1,1,15,m,White-European,no,no,Indonesia,no,8,'12-16 years',Parent,YES
+0,0,1,1,0,1,0,1,1,1,12,f,Others,no,no,Bahamas,no,7,'12-16 years',Parent,YES
+1,1,1,1,0,1,1,1,0,1,15,m,Asian,no,yes,'New Zealand',no,9,'12-16 years',Parent,YES
+1,1,1,1,1,0,1,1,1,1,15,f,White-European,no,yes,Australia,no,10,'12-16 years',Parent,YES
+1,0,1,1,1,1,1,1,0,1,13,m,'Middle Eastern ',yes,no,'United States',no,9,'12-16 years',Parent,YES
+1,1,1,1,1,0,1,1,1,1,14,m,Hispanic,no,no,Argentina,no,5,'12-16 years',Self,YES
+1,0,1,1,1,1,0,1,1,1,12,f,Others,no,no,'United Kingdom',no,8,'12-15 years','Health care professional',YES
+1,1,1,1,0,0,0,0,0,0,12,f,'Middle Eastern ',yes,no,Jordan,no,3,'12-16 years',Self,NO
+1,0,1,0,1,0,0,0,1,1,14,f,White-European,yes,no,Norway,no,6,'12-16 years',Others,NO
+1,1,1,1,0,0,1,0,1,0,13,f,?,no,no,Afghanistan,no,8,'12-16 years',?,NO
+0,1,0,1,1,1,0,1,1,1,16,m,'Middle Eastern ',no,no,'United Kingdom',no,9,'12-16 years',Parent,YES
+1,1,1,1,1,1,0,1,1,1,16,m,Others,no,no,'United Kingdom',yes,8,'12-16 years',Self,YES
+1,0,0,1,1,1,0,0,0,1,13,m,White-European,no,no,Azerbaijan,no,7,'12-16 years',Self,YES
+0,0,1,1,1,1,1,0,1,0,16,f,White-European,no,no,'United States',yes,7,'12-16 years',Self,YES
+0,1,1,0,1,1,1,0,0,1,12,m,'Middle Eastern ',yes,no,'United States',yes,9,'12-16 years',Parent,YES
+1,0,1,1,0,1,1,1,1,1,14,f,White-European,yes,no,Canada,yes,9,'12-16 years',Self,YES
+1,1,1,1,1,1,1,1,0,1,16,m,Latino,no,yes,Brazil,no,9,'12-16 years',Self,YES
+1,0,1,0,1,1,1,1,1,1,15,f,Black,no,no,'United States',no,6,'12-15 years',Self,YES
+0,0,1,1,1,1,1,1,1,1,15,f,Others,no,no,Canada,no,8,'12-16 years',Self,YES
+0,0,0,1,1,1,1,1,1,1,12,m,White-European,no,no,'United States',no,8,'12-16 years',Relative,YES
+0,1,1,0,1,1,1,1,1,0,12,m,White-European,no,no,'United States',no,8,'12-16 years',Relative,YES
+0,0,1,0,1,0,0,0,0,1,15,f,White-European,no,no,Croatia,no,8,'12-16 years','Health care professional',YES
+1,0,0,1,1,1,0,0,1,0,13,f,Others,yes,yes,'United States',no,5,'12-15 years',Self,NO
+1,0,0,0,1,0,1,0,0,0,16,m,Hispanic,yes,no,Argentina,no,10,'12-16 years',Self,NO
+0,1,1,0,1,1,1,1,1,1,16,m,Hispanic,no,no,'New Zealand',no,9,'12-16 years',Relative,YES
+0,0,1,1,0,1,1,1,1,0,15,f,White-European,no,yes,Azerbaijan,no,7,'12-15 years',Parent,YES
+1,1,1,1,1,1,1,1,1,1,16,m,Asian,yes,no,India,no,10,'12-15 years',Relative,YES
+0,1,1,1,1,1,1,1,1,0,16,m,Asian,yes,yes,Netherlands,yes,9,'12-16 years',Relative,YES
+1,1,1,1,1,1,1,0,1,0,12,m,Asian,no,no,Bangladesh,no,6,'12-16 years','Health care professional',NO
+1,1,1,0,1,1,1,1,1,1,12,f,Black,no,yes,France,yes,9,'12-15 years',Others,YES
+1,1,0,1,0,1,0,0,0,1,14,f,Others,no,no,'United Kingdom',no,7,'12-16 years',Self,YES
+0,0,0,1,0,1,0,1,1,1,13,m,Asian,no,no,Indonesia,no,6,'12-16 years',Parent,NO
+0,0,1,1,1,1,1,1,1,1,15,m,'Middle Eastern ',no,no,Indonesia,no,9,'12-16 years',Parent,YES
+1,0,0,0,1,0,0,1,0,1,16,f,Black,yes,no,'United States',no,2,'12-16 years',Self,YES
+0,0,0,1,1,1,0,0,0,1,13,m,'Middle Eastern ',no,yes,Egypt,no,4,'12-16 years',Others,NO
+1,1,0,1,0,0,0,0,0,0,15,m,'Middle Eastern ',no,no,AmericanSamoa,no,1,'12-16 years',Self,NO
+1,1,0,1,1,0,1,1,0,1,15,m,Latino,yes,no,Argentina,no,3,'12-16 years',Self,NO
+0,1,0,0,0,0,0,1,0,0,15,m,Black,yes,no,Afghanistan,no,1,'12-16 years',Parent,NO
+1,0,1,1,0,1,1,1,0,1,15,m,White-European,no,no,Argentina,no,8,'12-16 years',Self,YES
+0,0,1,0,0,0,1,0,0,1,16,m,Latino,no,no,Argentina,no,1,'12-15 years',Relative,NO
+1,1,1,1,0,1,1,1,1,1,16,m,Latino,no,no,Argentina,no,10,'12-16 years',Self,YES
+1,1,1,0,1,1,1,1,1,1,12,f,White-European,no,yes,Indonesia,no,10,'12-16 years',Self,YES
+1,1,0,0,0,0,1,1,0,0,16,f,White-European,no,no,'United Kingdom',no,3,'12-16 years',Self,NO
+1,1,1,1,1,1,0,1,1,1,16,m,Black,no,no,Netherlands,yes,5,'12-15 years',Parent,YES
+1,1,1,0,1,0,0,0,1,1,16,f,White-European,yes,no,Greenland,no,7,'12-16 years',Self,YES
+1,0,1,1,1,0,1,1,1,0,14,f,White-European,no,yes,'United Kingdom',no,1,'12-15 years',Others,YES
+1,1,1,1,0,1,0,1,1,1,15,f,White-European,no,no,Austria,yes,8,'12-15 years',Self,YES
+1,0,1,1,1,1,0,0,1,1,15,f,Asian,yes,no,Bahamas,no,8,'12-16 years',Self,YES
+0,1,0,0,1,1,0,0,0,0,16,m,White-European,no,no,Netherlands,no,4,'12-16 years',Others,NO
+1,1,1,1,1,1,0,0,1,0,14,f,White-European,no,no,'United States',no,8,'12-16 years',Self,YES
+1,0,0,0,1,0,1,1,1,0,13,m,Others,no,no,'United Kingdom',no,7,'12-16 years',Self,YES
+0,0,0,0,0,1,0,1,1,1,15,f,White-European,no,yes,Belgium,yes,6,'12-16 years','Health care professional',NO
+1,1,1,1,1,1,0,1,1,1,16,m,White-European,no,no,'United States',no,7,'12-16 years',Others,YES
+1,1,1,1,1,1,0,0,0,1,12,m,Black,no,no,'United Kingdom',yes,7,'12-16 years',Self,YES
+0,0,1,1,1,1,0,1,1,0,12,m,White-European,no,yes,Albania,no,8,'12-16 years','Health care professional',YES
+1,1,1,1,1,1,1,0,1,0,16,m,Asian,no,no,'United Kingdom',no,8,'12-16 years',Parent,YES
+1,1,1,0,1,1,0,1,1,0,16,m,'Middle Eastern ',no,no,'United Kingdom',yes,6,'12-16 years',Self,NO
+1,1,1,1,1,1,1,0,1,1,14,f,White-European,no,no,'South Africa',no,9,'12-16 years',Parent,YES
+1,1,0,0,1,0,1,0,0,0,12,m,Asian,yes,no,'Viet Nam',no,4,'12-16 years',Self,NO
+1,1,1,1,1,1,1,1,0,0,14,m,White-European,no,no,'United States',no,7,'12-16 years',Parent,YES
+1,1,1,1,0,1,1,1,0,1,16,f,White-European,yes,no,'United Kingdom',no,8,'12-16 years','Health care professional',YES
+0,1,1,1,0,1,0,0,0,1,13,f,Black,no,no,Comoros,no,9,'12-16 years',Relative,NO
+1,0,0,1,1,1,0,1,0,0,16,m,'South Asian',yes,no,Comoros,no,4,'12-15 years',Self,NO
+1,1,1,0,1,1,0,0,1,1,16,m,Asian,no,no,Portugal,no,8,'12-16 years',Relative,YES
+1,1,0,1,1,1,0,0,1,0,15,m,White-European,no,no,Croatia,no,5,'12-16 years',Self,NO
+1,0,0,1,0,1,0,0,1,1,14,m,White-European,no,no,Netherlands,no,6,'12-16 years',Parent,NO
+0,0,1,1,1,1,1,1,1,1,16,m,Asian,no,no,India,no,7,'12-16 years',Self,YES
+0,1,1,1,0,1,1,1,1,1,16,m,Asian,yes,yes,India,no,9,'12-16 years',Relative,YES
+1,1,1,1,0,0,0,1,1,1,16,m,White-European,yes,no,'United Kingdom',yes,6,'12-16 years',Self,NO
+1,1,1,1,0,1,0,0,1,1,14,m,White-European,yes,no,'United Kingdom',no,8,'12-16 years',Parent,YES
+1,0,1,1,0,1,0,1,1,1,16,m,White-European,no,no,Norway,no,7,'12-16 years',Self,NO
+1,1,0,0,1,1,1,0,1,1,16,f,White-European,no,no,'United States',no,9,'12-16 years',Self,YES
+1,1,0,1,1,1,1,1,1,1,16,m,White-European,yes,yes,Netherlands,no,9,'12-16 years',Self,YES
+1,1,1,0,1,0,1,0,0,0,12,m,Asian,no,no,India,yes,5,'12-16 years',Relative,NO
+1,1,1,0,1,0,0,0,1,1,15,m,Black,yes,no,Ireland,no,7,'12-16 years',Self,YES
+1,0,0,1,0,0,1,1,0,0,15,m,Asian,no,yes,Indonesia,no,5,'12-15 years',Self,NO
+1,1,0,0,1,1,1,1,0,1,15,f,'Middle Eastern ',no,yes,Egypt,no,9,'12-16 years',Parent,YES
+1,1,0,1,1,0,0,1,0,0,16,m,Latino,yes,no,Austria,yes,8,'12-16 years','Health care professional',YES
+0,0,1,0,1,0,0,1,0,0,15,f,?,no,no,Argentina,no,4,'12-15 years',?,NO
+1,1,1,0,0,1,1,0,1,1,12,f,'Middle Eastern ',yes,no,Austria,no,6,'12-15 years',Parent,NO
+0,1,1,1,0,1,0,0,0,0,16,f,Others,no,no,Anguilla,yes,6,'12-15 years',Parent,NO
+1,0,0,1,0,0,0,0,1,0,16,m,Asian,yes,no,India,no,4,'12-15 years',Self,NO
+0,0,1,1,1,1,1,1,1,1,15,f,White-European,no,no,'United Kingdom',no,8,'12-15 years',Self,YES
+1,1,0,1,0,0,0,0,1,1,13,m,White-European,no,no,Finland,no,6,'12-16 years',Self,NO
+1,0,0,1,0,1,1,1,1,0,12,f,Asian,no,no,India,no,6,'12-16 years',Relative,NO
