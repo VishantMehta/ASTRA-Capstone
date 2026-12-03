@@ -2,44 +2,66 @@
 
 ## Section A: Original Core Requirements
 - **Product:** ASTRA (Autism Spectrum Therapeutic & Resource Assistant) — an integrated full-stack platform for preliminary autism screening, interactive therapy activities, day-by-day progress tracking, and caregiver resources.
-- **Folder Structure:** Uses the existing monorepo layout:
+- **Folder Structure:**
   - `frontend/` (React.js + Vite, Redux Toolkit, Tailwind CSS v4, React Router v6, Recharts, Lucide React)
   - `backend/` (Node.js, Express.js, MongoDB + Mongoose, JWT Auth, bcryptjs, CORS, dotenv)
-  - `ml-service/` (Existing Python ML modules: `emotion_mirror_project`, `Air Canvas`, `Magic Drums`, `Screening`)
-- **Design System (Caregiver Mode):** Flagship digital health restraint (Stripe/Linear/Apple Health). Warm Alabaster (`#FAF9F6`), Soft Sand (`#F3F1EC`), Pure White (`#FFFFFF`) cards with `1px solid #E5E7EB`, Deep Clinical Teal (`#1F6E66`) primary accent, Warm Terracotta (`#C86D51`) secondary accent, Soft Sage (`#E6F0EC`) positive state. Fonts: `Plus Jakarta Sans` (headings) + `Inter` (body).
-- **Anti-AI-Slop Rules:** No purple/indigo gradients, no neon glows, no heavy glassmorphism, no generic 3D blobs. Ban AI cliché words and superficial `-ing` clauses. Include a clear non-diagnostic disclaimer on the Landing Page and Screener.
-- **Global Child Mode:** Persistent toggle in Redux Toolkit + `localStorage` (`data-mode="child"`). Switches globally to Warm Cream (`#F4F1EA`), Muted Sage (`#DDE5D7`), Gentle Slate Blue (`#4A6B82`), Soft Charcoal (`#2C3539`), disables all animations/transitions (`animation: none !important; transition: none !important;`), enforces `56px` min button height, `18px+` base font, `1.75` line-height, linear single-column layout, and a 2-step safe exit modal.
+  - `ml-service/` (Unified FastAPI server `main.py` + `requirements.txt`, preserving the 4 original model subfolders: `Screening`, `emotion_mirror_project`, `Air Canvas`, `Magic Drums`)
+- **Design System (Caregiver Mode):** Flagship digital health restraint (Stripe/Linear/Apple Health). Light & Dark Caregiver themes (`data-theme="light" | "dark"`), `Plus Jakarta Sans` headings + `Inter` body.
+- **Global Child Mode:** Persistent toggle in Redux Toolkit + `localStorage` (`data-mode="child"`), low-stimulation Warm Cream/Muted Sage palette, animations disabled, `56px` min button height, linear single-column layout, 2-step safe exit modal.
 - **User Flow:** `Landing Page (/)` -> `Preliminary Screener (/screener)` -> `Caregiver Dashboard (/dashboard)` -> `Therapy Modules (/therapy/*)` -> `Resource Hub (/resources)`.
 
-## Section B: Completed Work (All 5 Stages Complete)
-### Stage 1
-- `backend/`: `package.json`, `config/db.js`, `models/` (`User`, `ScreeningResult`, `TherapySession`, `Resource`), `seed.js`.
-- `frontend/`: `package.json`, `vite.config.js`, `index.html`, `src/index.css`, `src/store/` (`index.js`, `uiSlice.js`, `authSlice.js`), `src/main.jsx`.
+## Section B: Completed Work (End-to-End Live ML Integration Complete)
+### Backend (`backend/`)
+- `backend/server.js`: Express JSON body limit increased to `10mb` for base64 webcam frames.
+- `backend/services/mlService.js`: Defaults `PYTHON_ML_SERVICE_URL` to `http://localhost:8000`, uses a `10s` timeout, forwards `image_base64` / `targetEmotion` / telemetry cleanly to all 4 FastAPI endpoints, retains graceful offline fallbacks, and returns `source: "python-ml" | "fallback"`.
+- `backend/models/User.js`: Fixed Mongoose v9 async `pre('save')` hook.
 
-### Stage 2
-- `backend/middleware/authMiddleware.js` (`protect`, `optionalAuth`).
-- `backend/services/mlService.js` + `backend/routes/mlRoutes.js` (Python proxy via `PYTHON_ML_SERVICE_URL` + fallbacks for `screener`, `emotion-mirror`, `magic-canvas`, `magic-drum`).
-- `backend/routes/` (`authRoutes.js`, `screenerRoutes.js`, `sessionRoutes.js`, `dashboardRoutes.js`, `resourceRoutes.js`), `backend/server.js`.
+### Frontend (`frontend/`)
+- `ScreenerPage.jsx`: Submits Q-CHAT-10 + profile to `POST /api/ml/screener` and displays `riskLevel`, `probability`, `recommendedModules`, and engine badge.
+- `EmotionMirrorPage.jsx`: Attaches offscreen `<canvas>` to `<video>`, captures `320x240` JPEG (`0.6`) base64 frames every `600ms` to `POST /api/ml/emotion-mirror`, displays live `detectedEmotion`, `confidence`, engine badge, and calm match celebration on `targetMatched === true`.
+- `MagicCanvasPage.jsx`: Toggle between **Mouse / Touch** and **Air Drawing (Camera ML)**; streams throttled webcam frames to `POST /api/ml/magic-canvas` to draw via `cursorX`, `cursorY`, `isDrawing`, and `gesture` (`draw`, `erase`, `clear`), and saves session telemetry to MongoDB.
+- `MagicDrumPage.jsx`: Web Audio API drum pads + optional **Air Drumming (Camera ML)** toggle streaming frames to `POST /api/ml/magic-drum` and triggering pad audio on `hitDrum`, saving session metrics to MongoDB.
+- All 4 pages respect global Child Mode, and saved sessions update `DashboardPage.jsx` Recharts graphs on load.
 
-### Stage 3
-- `frontend/src/utils/api.js`, `frontend/src/components/Navbar.jsx` (with Child Mode toggle & 2-step Safe Exit modal).
-- `frontend/src/pages/LandingPage.jsx`, `LoginPage.jsx`, `RegisterPage.jsx`, `ScreenerPage.jsx`.
+### Unified ML Service (`ml-service/`)
+- `ml-service/requirements.txt`: Conflict-free environment (`numpy==1.26.4`, `mediapipe==0.10.14`, `protobuf>=3.20.3,<5.0.0`, `opencv-python>=4.9.0`, `fer>=22.5.0`, `tensorflow>=2.15.0`, `scikit-learn==1.6.1`, `joblib>=1.4.0`, `pandas>=2.2.0`, `fastapi>=0.110.0`, `uvicorn[standard]>=0.27.0`).
+- `ml-service/main.py`: FastAPI server with `lifespan` loading, `GET /health`, `POST /screener`, `POST /emotion-mirror`, `POST /magic-canvas`, and `POST /magic-drum`.
 
-### Stage 4
-- `frontend/src/pages/DashboardPage.jsx` (Asymmetric Bento-grid KPIs, Personalized Learning Engine, Recharts `AreaChart` & `BarChart`, filterable Session History table, Quick Launch in Child Mode).
+#### 3-Terminal Startup Commands
+1. **ML Service (`ml-service/`):**
+   ```bash
+   cd ml-service
+   python -m venv .venv
+   # Windows: .venv\Scripts\activate  |  macOS/Linux: source .venv/bin/activate
+   pip install -r requirements.txt
+   uvicorn main:app --port 8000
+   ```
+2. **Backend (`backend/`):**
+   ```bash
+   cd backend
+   npm run dev
+   ```
+3. **Frontend (`frontend/`):**
+   ```bash
+   cd frontend
+   npm run dev
+   ```
 
-### Stage 5
-- `frontend/src/pages/TherapyHubPage.jsx` (`/therapy`) — Hub linking to all 3 guided activities in Caregiver and Child Modes.
-- `frontend/src/pages/EmotionMirrorPage.jsx` (`/therapy/emotion-mirror`) — Live webcam preview, 4 target emotion prompts, live polling hook to `POST /api/ml/emotion-mirror`, calm match banner, session save to MongoDB.
-- `frontend/src/pages/MagicCanvasPage.jsx` (`/therapy/magic-canvas`) — HTML5 drawing canvas with *Free Draw* & *Trace Shape* (Circle, Square, Triangle), muted color palette, optional webcam stream hook for OpenCV/MediaPipe telemetry, and session save.
-- `frontend/src/pages/MagicDrumPage.jsx` (`/therapy/magic-drum`) — Web Audio API drum pads with sensory-safe soft tones, volume limiter slider, beat/latency tracking, and session save.
-- `frontend/src/pages/ResourcesPage.jsx` (`/resources`) — Searchable, filterable directory (by query, city, and organization type) backed by `GET /api/resources`.
-- `frontend/src/App.jsx` — Wired all production routes.
-- `backend/.env.example`, `frontend/.env.example`, and root `README.md`.
-- Verified `vite build` passes cleanly (`dist/index.html`, `dist/assets/index-kZpxiXNx.css`, `dist/assets/index-CSuNhZZx.js`) and `node -c server.js` / `seed.js` pass.
+#### NumPy 2.x Pickle Compatibility Note
+If `Screening/models/child_model.pkl` or `adolescent_model.pkl` fails to unpickle under `numpy==1.26.4`:
+```bash
+cd ml-service/Screening && python training/train_child.py && python training/train_adolescent.py
+```
+
+#### Verified JSON Schemas (`ml-service/main.py`)
+1. `GET /health` -> `{ "status": "ok", "models": { "screener", "emotion_mirror", "magic_canvas", "magic_drum" } }`
+2. `POST /screener` -> `{ "qchatScore": int, "riskLevel": "No Risk"|"Medium Risk"|"High Risk", "probability": float, "recommendedModules": string[] }`
+3. `POST /emotion-mirror` -> `{ "detectedEmotion": str, "confidence": float, "targetMatched": bool, "faceDetected": bool, "timestamp": str }`
+4. `POST /magic-canvas` -> Live: `{ "handDetected": bool, "cursorX": float, "cursorY": float, "isDrawing": bool, "gesture": str }` | Telemetry: `{ "strokesCompleted": int, "sessionDuration": float, "focusScore": float }`
+5. `POST /magic-drum` -> Live: `{ "handDetected": bool, "hitDrum": str|null }` | Telemetry: `{ "beatsHit": int, "responseLatency": float, "engagementScore": float }`
 
 ## Section C: Remaining Work
-- None for the 5 implementation stages. Ready for runtime testing with MongoDB (`backend/seed.js`, `backend/server.js`), frontend dev server (`frontend/`), and optional Python ML FastAPI service (`PYTHON_ML_SERVICE_URL`).
+- None. Full-stack application and unified Python FastAPI ML service are wired end-to-end.
 
 ## Section D: Next Session Continuation Prompt
-> Read `HANDOFF.md` and `README.md`. All 5 stages are built. Start MongoDB, run `npm run seed` and `npm run dev` in `backend/`, and `npm run dev` in `frontend/` to run end-to-end verification or connect live Python ML endpoints in `ml-service/`.
+> Read `HANDOFF.md`. Run the 3 terminals (`ml-service`: `uvicorn main:app --port 8000`, `backend`: `npm run dev`, `frontend`: `npm run dev`) and perform live end-to-end testing in the browser.

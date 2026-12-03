@@ -4,10 +4,10 @@ import { Camera, CameraOff, CheckCircle2, Play, Square, Save } from 'lucide-reac
 import { apiRequest } from '../utils/api';
 
 const EMOTIONS = [
-  { name: 'Happy', prompt: 'Show a gentle smile' },
-  { name: 'Sad', prompt: 'Show a downturned, quiet expression' },
-  { name: 'Surprised', prompt: 'Raise your eyebrows gently' },
-  { name: 'Neutral', prompt: 'Relax your face in a calm resting expression' },
+  { name: 'Happy', targetKey: 'happy', prompt: 'Show a gentle smile' },
+  { name: 'Sad', targetKey: 'sad', prompt: 'Show a downturned, quiet expression' },
+  { name: 'Surprised', targetKey: 'surprise', prompt: 'Raise your eyebrows gently' },
+  { name: 'Neutral', targetKey: 'neutral', prompt: 'Relax your face in a calm resting expression' },
 ];
 
 export default function EmotionMirrorPage() {
@@ -15,7 +15,9 @@ export default function EmotionMirrorPage() {
   const childMode = useSelector((state) => state.ui.childMode);
 
   const videoRef = useRef(null);
+  const offscreenCanvasRef = useRef(null);
   const streamRef = useRef(null);
+  const inFlightRef = useRef(false);
 
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraError, setCameraError] = useState('');
@@ -56,6 +58,22 @@ export default function EmotionMirrorPage() {
     };
   }, []);
 
+  const captureFrameBase64 = () => {
+    const video = videoRef.current;
+    if (!video || !cameraActive || video.readyState < 2 || !video.videoWidth) {
+      return null;
+    }
+    if (!offscreenCanvasRef.current) {
+      offscreenCanvasRef.current = document.createElement('canvas');
+    }
+    const canvas = offscreenCanvasRef.current;
+    canvas.width = 320;
+    canvas.height = 240;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.6);
+  };
+
   useEffect(() => {
     if (!polling) return undefined;
 
@@ -63,29 +81,40 @@ export default function EmotionMirrorPage() {
       setElapsedSeconds((s) => s + 1);
     }, 1000);
 
+    const activeConfig = EMOTIONS.find((e) => e.name === targetEmotion);
+    const targetKey = activeConfig?.targetKey || targetEmotion.toLowerCase();
+
     const pollInterval = setInterval(async () => {
+      if (inFlightRef.current) return;
+      inFlightRef.current = true;
       try {
+        const image_base64 = captureFrameBase64();
         const res = await apiRequest('/ml/emotion-mirror', {
           method: 'POST',
-          body: JSON.stringify({ targetEmotion }),
+          body: JSON.stringify({
+            image_base64,
+            targetEmotion: targetKey,
+          }),
         });
         setLatestDetection(res);
         setAttemptsCount((a) => a + 1);
-        if (res.targetMatched) {
+        if (res.targetMatched === true) {
           setMatchedCount((m) => m + 1);
           setCelebrating(true);
           setTimeout(() => setCelebrating(false), 1800);
         }
       } catch {
         // Keep session running smoothly on transient errors
+      } finally {
+        inFlightRef.current = false;
       }
-    }, 2500);
+    }, 600);
 
     return () => {
       clearInterval(timer);
       clearInterval(pollInterval);
     };
-  }, [polling, targetEmotion]);
+  }, [polling, targetEmotion, cameraActive]);
 
   const handleSaveSession = async () => {
     setPolling(false);
@@ -122,11 +151,26 @@ export default function EmotionMirrorPage() {
 
   return (
     <main className={`${childMode ? 'max-w-xl' : 'max-w-5xl'} mx-auto px-4 sm:px-6 py-10 space-y-6`}>
-      <div className="space-y-1">
-        <h1 className="text-2xl sm:text-3xl font-semibold">Emotion Mirror</h1>
-        <p className="text-sm" style={{ color: 'var(--text-body)' }}>
-          Pick a target expression, look into the mirror preview, and match the expression calmly.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-1">
+          <h1 className="text-2xl sm:text-3xl font-semibold">Emotion Mirror</h1>
+          <p className="text-sm" style={{ color: 'var(--text-body)' }}>
+            Pick a target expression, look into the mirror preview, and match the expression calmly.
+          </p>
+        </div>
+
+        {latestDetection?.source && !childMode && (
+          <span
+            className="text-xs font-medium px-2.5 py-1 rounded-md border"
+            style={{
+              backgroundColor: 'var(--surface-card)',
+              borderColor: 'var(--border-subtle)',
+              color: 'var(--text-body)',
+            }}
+          >
+            Engine: {latestDetection.source === 'python-ml' ? 'Python ML (FER)' : 'Fallback'}
+          </span>
+        )}
       </div>
 
       {/* Emotion Selector */}
@@ -167,6 +211,7 @@ export default function EmotionMirrorPage() {
               playsInline
               muted
               className={`w-full h-full object-cover ${cameraActive ? 'block' : 'hidden'}`}
+              style={{ transform: 'scaleX(-1)' }}
             />
             {!cameraActive && (
               <div className="text-center p-6 space-y-2">
@@ -263,10 +308,12 @@ export default function EmotionMirrorPage() {
             {latestDetection && (
               <div className="p-4 rounded-lg border space-y-1" style={{ backgroundColor: 'var(--bg-secondary)', borderColor: 'var(--border-subtle)' }}>
                 <p className="text-xs font-medium" style={{ color: 'var(--text-body)' }}>
-                  Latest Reading ({latestDetection.source})
+                  Latest Reading
                 </p>
-                <p className="text-base font-semibold">
-                  {latestDetection.detectedEmotion} ({Math.round((latestDetection.confidence || 0) * 100)}%)
+                <p className="text-base font-semibold capitalize">
+                  {latestDetection.faceDetected === false
+                    ? 'No face detected'
+                    : `${latestDetection.detectedEmotion} (${Math.round((latestDetection.confidence || 0) * 100)}%)`}
                 </p>
               </div>
             )}

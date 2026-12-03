@@ -290,14 +290,26 @@ export default function ScreenerPage() {
             borderColor: 'var(--border-subtle)',
           }}
         >
-          <div className="flex items-center gap-3">
-            <CheckCircle2 className="w-6 h-6" style={{ color: 'var(--accent-primary)' }} />
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wider" style={{ color: 'var(--text-body)' }}>
-                Preliminary Screener Summary
-              </p>
-              <h2 className="text-2xl font-semibold">{result.riskLevel}</h2>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <CheckCircle2 className="w-6 h-6" style={{ color: 'var(--accent-primary)' }} />
+              <div>
+                <p className="text-xs font-medium uppercase tracking-wider" style={{ color: 'var(--text-body)' }}>
+                  Preliminary Screener Summary
+                </p>
+                <h2 className="text-2xl font-semibold">{result.riskLevel}</h2>
+              </div>
             </div>
+            <span
+              className="text-xs font-medium px-2.5 py-1 rounded-md border"
+              style={{
+                backgroundColor: 'var(--bg-primary)',
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--text-body)',
+              }}
+            >
+              {result.source === 'python-ml' ? 'ML Model' : 'Fallback'}
+            </span>
           </div>
 
           <div className="grid grid-cols-2 gap-4">

@@ -1,0 +1,20 @@
+# Core FastAPI Server
+fastapi>=0.110.0
+uvicorn[standard]>=0.27.0
+pydantic>=2.0.0
+python-multipart
+
+# Shared Numerical & Computer Vision Stack (conflict-free)
+numpy==1.26.4
+mediapipe==0.10.14
+protobuf>=3.20.3,<5.0.0
+opencv-python>=4.9.0
+
+# Emotion Mirror
+fer>=22.5.0
+tensorflow>=2.15.0
+
+# Screening (Scikit-learn)
+scikit-learn==1.6.1
+joblib>=1.4.0
+pandas>=2.2.0

@@ -29,9 +29,18 @@ ASTRA is a full-stack web platform for preliminary autism screening, sensory-fri
 
 ---
 
-## Local Setup
+## Local Setup (3 Terminals)
 
-### 1. Backend
+### Terminal 1 — Unified Python ML Service (`ml-service/`)
+```bash
+cd ml-service
+python -m venv .venv
+# Windows: .venv\Scripts\activate  |  macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn main:app --port 8000
+```
+
+### Terminal 2 — Express Backend (`backend/`)
 ```bash
 cd backend
 cp .env.example .env
@@ -40,7 +49,7 @@ npm run seed
 npm run dev
 ```
 
-### 2. Frontend
+### Terminal 3 — React Frontend (`frontend/`)
 ```bash
 cd frontend
 cp .env.example .env

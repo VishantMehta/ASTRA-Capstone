@@ -1,4 +1,5 @@
-const PYTHON_ML_URL = () => process.env.PYTHON_ML_SERVICE_URL?.replace(/\/$/, '');
+const PYTHON_ML_URL = () =>
+  (process.env.PYTHON_ML_SERVICE_URL || 'http://localhost:8000').replace(/\/$/, '');
 
 async function proxyToPython(endpoint, payload) {
   const baseUrl = PYTHON_ML_URL();
@@ -9,7 +10,7 @@ async function proxyToPython(endpoint, payload) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(4000),
+      signal: AbortSignal.timeout(10000),
     });
     if (!res.ok) return null;
     return await res.json();
@@ -19,11 +20,18 @@ async function proxyToPython(endpoint, payload) {
 }
 
 async function runScreenerModel(payload) {
-  const remote = await proxyToPython('/screener', payload);
+  const remote = await proxyToPython('/screener', {
+    answers: payload.answers,
+    age: Number(payload.age),
+    sex: payload.sex,
+    jaundice: Boolean(payload.jaundice),
+    familyAsd: Boolean(payload.familyAsd ?? payload.family),
+  });
   if (remote) return { ...remote, source: 'python-ml' };
 
   const answers = payload.answers || {};
-  const qchatScore = Object.values(answers).reduce((sum, val) => sum + Number(val || 0), 0);
+  const values = Array.isArray(answers) ? answers : Object.values(answers);
+  const qchatScore = values.reduce((sum, val) => sum + Number(val || 0), 0);
 
   let riskLevel = 'No Risk';
   let probability = Math.min(0.95, Math.max(0.08, qchatScore / 10));
@@ -56,27 +64,50 @@ async function runScreenerModel(payload) {
 }
 
 async function runEmotionMirrorModel(payload) {
-  const remote = await proxyToPython('/emotion-mirror', payload);
+  const targetEmotion = payload.targetEmotion || 'Happy';
+  const remote = await proxyToPython('/emotion-mirror', {
+    image_base64: payload.image_base64 || null,
+    targetEmotion,
+  });
   if (remote) return { ...remote, source: 'python-ml' };
 
   const emotions = ['Happy', 'Sad', 'Surprised', 'Neutral'];
-  const target = payload.targetEmotion || 'Happy';
   const matchRoll = Math.random();
   const detectedEmotion =
-    matchRoll > 0.38 ? target : emotions[Math.floor(Math.random() * emotions.length)];
+    matchRoll > 0.38 ? targetEmotion : emotions[Math.floor(Math.random() * emotions.length)];
 
   return {
     detectedEmotion,
     confidence: Number((0.74 + Math.random() * 0.22).toFixed(2)),
-    targetMatched: detectedEmotion.toLowerCase() === target.toLowerCase(),
+    targetMatched: detectedEmotion.toLowerCase() === targetEmotion.toLowerCase(),
+    faceDetected: true,
     timestamp: new Date().toISOString(),
     source: 'fallback',
   };
 }
 
 async function runMagicCanvasModel(payload) {
-  const remote = await proxyToPython('/magic-canvas', payload);
+  const isLiveFrame = Boolean(payload.image_base64);
+  const forwardPayload = isLiveFrame
+    ? { image_base64: payload.image_base64 }
+    : {
+        strokesCompleted: Number(payload.strokesCompleted || 0),
+        sessionDuration: Number(payload.sessionDuration || 0),
+      };
+
+  const remote = await proxyToPython('/magic-canvas', forwardPayload);
   if (remote) return { ...remote, source: 'python-ml' };
+
+  if (isLiveFrame) {
+    return {
+      handDetected: false,
+      cursorX: 0,
+      cursorY: 0,
+      isDrawing: false,
+      gesture: 'none',
+      source: 'fallback',
+    };
+  }
 
   const strokesCompleted = Number(payload.strokesCompleted || 0);
   const sessionDuration = Number(payload.sessionDuration || 0);
@@ -94,11 +125,27 @@ async function runMagicCanvasModel(payload) {
 }
 
 async function runMagicDrumModel(payload) {
-  const remote = await proxyToPython('/magic-drum', payload);
+  const isLiveFrame = Boolean(payload.image_base64);
+  const forwardPayload = isLiveFrame
+    ? { image_base64: payload.image_base64 }
+    : {
+        beatsHit: Number(payload.beatsHit || 0),
+        responseLatency: Number(payload.responseLatency ?? 320),
+      };
+
+  const remote = await proxyToPython('/magic-drum', forwardPayload);
   if (remote) return { ...remote, source: 'python-ml' };
 
+  if (isLiveFrame) {
+    return {
+      handDetected: false,
+      hitDrum: null,
+      source: 'fallback',
+    };
+  }
+
   const beatsHit = Number(payload.beatsHit || 0);
-  const responseLatency = Number(payload.responseLatency || 320);
+  const responseLatency = Number(payload.responseLatency ?? 320);
   const engagementScore = Math.min(
     100,
     Math.max(40, Math.round(55 + beatsHit * 1.5 - Math.max(0, responseLatency - 300) / 25))
