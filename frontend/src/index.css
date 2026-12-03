@@ -85,3 +85,43 @@ h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-heading);
   color: var(--text-heading);
 }
+
+@keyframes astra-star-rotate {
+  0% {
+    transform: rotate(-180deg) scale(0.6);
+    opacity: 0;
+  }
+  45% {
+    transform: rotate(0deg) scale(1.08);
+    opacity: 1;
+  }
+  75% {
+    transform: rotate(90deg) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(180deg) scale(0.92);
+    opacity: 1;
+  }
+}
+
+@keyframes astra-wordmark-reveal {
+  0%, 35% {
+    opacity: 0;
+    letter-spacing: 0.48em;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    letter-spacing: 0.24em;
+    transform: translateY(0);
+  }
+}
+
+.astra-star-spin {
+  animation: astra-star-rotate 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.astra-wordmark-in {
+  animation: astra-wordmark-reveal 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}

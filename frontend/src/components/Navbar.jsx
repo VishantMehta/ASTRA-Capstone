@@ -18,28 +18,27 @@ import { logout } from '../store/authSlice';
 function AstraLogoMark() {
   return (
     <svg
-      width="28"
-      height="28"
-      viewBox="0 0 28 28"
+      width="30"
+      height="30"
+      viewBox="0 0 36 36"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
+      className="shrink-0"
     >
-      <rect
-        x="1"
-        y="1"
-        width="26"
-        height="26"
-        rx="7"
-        stroke="var(--accent-primary)"
-        strokeWidth="1.5"
-        fill="var(--accent-sage)"
+      <circle
+        cx="18"
+        cy="18"
+        r="15.5"
+        stroke="var(--border-subtle)"
+        strokeWidth="1.25"
       />
       <path
-        d="M14 5.5L16.1 11.9L22.5 14L16.1 16.1L14 22.5L11.9 16.1L5.5 14L11.9 11.9L14 5.5Z"
+        d="M18 4.5L21 15L31.5 18L21 21L18 31.5L15 21L4.5 18L15 15L18 4.5Z"
         fill="var(--accent-primary)"
       />
-      <circle cx="14" cy="14" r="2" fill="var(--surface-card)" />
+      <circle cx="18" cy="18" r="2.6" fill="var(--surface-card)" />
+      <circle cx="28" cy="8" r="2.1" fill="var(--accent-secondary)" />
     </svg>
   );
 }
@@ -94,26 +93,16 @@ export default function Navbar() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link
             to="/"
-            className="flex items-center gap-2.5 group"
+            className="flex items-center gap-2.5"
             style={{ color: 'var(--text-heading)' }}
           >
             <AstraLogoMark />
-            <div className="flex items-baseline gap-1.5">
-              <span
-                className="text-base font-bold tracking-[0.16em]"
-                style={{ fontFamily: 'var(--font-heading)', color: 'var(--text-heading)' }}
-              >
-                ASTRA
-              </span>
-              {!childMode && (
-                <span
-                  className="hidden sm:inline text-[11px] font-medium tracking-wide"
-                  style={{ color: 'var(--text-body)' }}
-                >
-                  Care
-                </span>
-              )}
-            </div>
+            <span
+              className="text-[17px] font-bold tracking-[0.2em]"
+              style={{ fontFamily: 'var(--font-heading)', color: 'var(--text-heading)' }}
+            >
+              ASTRA
+            </span>
           </Link>
 
           {!childMode && (

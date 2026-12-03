@@ -1,5 +1,6 @@
 import { Routes, Route } from 'react-router-dom';
 import Navbar from './components/Navbar';
+import Preloader from './components/Preloader';
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
@@ -14,6 +15,7 @@ import ResourcesPage from './pages/ResourcesPage';
 export default function App() {
   return (
     <div className="min-h-screen flex flex-col">
+      <Preloader />
       <Navbar />
       <Routes>
         <Route path="/" element={<LandingPage />} />
