@@ -1,0 +1,337 @@
+{
+  "group": "child",
+  "dataset": "Autism-Child-Data_noise.arff",
+  "samples_after_cleaning": 288,
+  "train_size": 201,
+  "test_size": 87,
+  "class_counts": {
+    "0": 149,
+    "1": 139
+  },
+  "selected_model": "Random Forest + sigmoid calibration",
+  "threshold": 0.5,
+  "show_score": true,
+  "baseline_brier": 0.25,
+  "cross_validation": {
+    "Logistic Regression": {
+      "accuracy": 0.786,
+      "precision": 0.787,
+      "recall": 0.763,
+      "specificity": 0.808,
+      "f1": 0.775,
+      "roc_auc": 0.859,
+      "brier": 0.154,
+      "confusion_matrix": [
+        [
+          84,
+          20
+        ],
+        [
+          23,
+          74
+        ]
+      ]
+    },
+    "Logistic Regression + sigmoid calibration": {
+      "accuracy": 0.781,
+      "precision": 0.785,
+      "recall": 0.753,
+      "specificity": 0.808,
+      "f1": 0.768,
+      "roc_auc": 0.854,
+      "brier": 0.157,
+      "confusion_matrix": [
+        [
+          84,
+          20
+        ],
+        [
+          24,
+          73
+        ]
+      ]
+    },
+    "SVM (RBF)": {
+      "accuracy": 0.766,
+      "precision": 0.772,
+      "recall": 0.732,
+      "specificity": 0.798,
+      "f1": 0.751,
+      "roc_auc": 0.86,
+      "brier": 0.155,
+      "confusion_matrix": [
+        [
+          83,
+          21
+        ],
+        [
+          26,
+          71
+        ]
+      ]
+    },
+    "SVM (RBF) + sigmoid calibration": {
+      "accuracy": 0.771,
+      "precision": 0.787,
+      "recall": 0.722,
+      "specificity": 0.817,
+      "f1": 0.753,
+      "roc_auc": 0.859,
+      "brier": 0.156,
+      "confusion_matrix": [
+        [
+          85,
+          19
+        ],
+        [
+          27,
+          70
+        ]
+      ]
+    },
+    "K-Nearest Neighbors": {
+      "accuracy": 0.746,
+      "precision": 0.709,
+      "recall": 0.804,
+      "specificity": 0.692,
+      "f1": 0.754,
+      "roc_auc": 0.846,
+      "brier": 0.163,
+      "confusion_matrix": [
+        [
+          72,
+          32
+        ],
+        [
+          19,
+          78
+        ]
+      ]
+    },
+    "K-Nearest Neighbors + sigmoid calibration": {
+      "accuracy": 0.756,
+      "precision": 0.761,
+      "recall": 0.722,
+      "specificity": 0.788,
+      "f1": 0.741,
+      "roc_auc": 0.857,
+      "brier": 0.158,
+      "confusion_matrix": [
+        [
+          82,
+          22
+        ],
+        [
+          27,
+          70
+        ]
+      ]
+    },
+    "Random Forest": {
+      "accuracy": 0.766,
+      "precision": 0.76,
+      "recall": 0.753,
+      "specificity": 0.779,
+      "f1": 0.756,
+      "roc_auc": 0.87,
+      "brier": 0.163,
+      "confusion_matrix": [
+        [
+          81,
+          23
+        ],
+        [
+          24,
+          73
+        ]
+      ]
+    },
+    "Random Forest + sigmoid calibration": {
+      "accuracy": 0.766,
+      "precision": 0.772,
+      "recall": 0.732,
+      "specificity": 0.798,
+      "f1": 0.751,
+      "roc_auc": 0.866,
+      "brier": 0.152,
+      "confusion_matrix": [
+        [
+          83,
+          21
+        ],
+        [
+          26,
+          71
+        ]
+      ]
+    },
+    "Extra Trees": {
+      "accuracy": 0.781,
+      "precision": 0.779,
+      "recall": 0.763,
+      "specificity": 0.798,
+      "f1": 0.771,
+      "roc_auc": 0.861,
+      "brier": 0.161,
+      "confusion_matrix": [
+        [
+          83,
+          21
+        ],
+        [
+          23,
+          74
+        ]
+      ]
+    },
+    "Extra Trees + sigmoid calibration": {
+      "accuracy": 0.766,
+      "precision": 0.778,
+      "recall": 0.722,
+      "specificity": 0.808,
+      "f1": 0.749,
+      "roc_auc": 0.856,
+      "brier": 0.157,
+      "confusion_matrix": [
+        [
+          84,
+          20
+        ],
+        [
+          27,
+          70
+        ]
+      ]
+    }
+  },
+  "threshold_analysis_train_oof": {
+    "0.30": {
+      "accuracy": 0.756,
+      "precision": 0.676,
+      "recall": 0.948,
+      "specificity": 0.577,
+      "f1": 0.79,
+      "roc_auc": 0.866,
+      "brier": 0.152,
+      "confusion_matrix": [
+        [
+          60,
+          44
+        ],
+        [
+          5,
+          92
+        ]
+      ]
+    },
+    "0.40": {
+      "accuracy": 0.766,
+      "precision": 0.723,
+      "recall": 0.835,
+      "specificity": 0.702,
+      "f1": 0.775,
+      "roc_auc": 0.866,
+      "brier": 0.152,
+      "confusion_matrix": [
+        [
+          73,
+          31
+        ],
+        [
+          16,
+          81
+        ]
+      ]
+    },
+    "0.50": {
+      "accuracy": 0.766,
+      "precision": 0.772,
+      "recall": 0.732,
+      "specificity": 0.798,
+      "f1": 0.751,
+      "roc_auc": 0.866,
+      "brier": 0.152,
+      "confusion_matrix": [
+        [
+          83,
+          21
+        ],
+        [
+          26,
+          71
+        ]
+      ]
+    },
+    "0.60": {
+      "accuracy": 0.776,
+      "precision": 0.861,
+      "recall": 0.639,
+      "specificity": 0.904,
+      "f1": 0.734,
+      "roc_auc": 0.866,
+      "brier": 0.152,
+      "confusion_matrix": [
+        [
+          94,
+          10
+        ],
+        [
+          35,
+          62
+        ]
+      ]
+    },
+    "0.70": {
+      "accuracy": 0.726,
+      "precision": 0.889,
+      "recall": 0.495,
+      "specificity": 0.942,
+      "f1": 0.636,
+      "roc_auc": 0.866,
+      "brier": 0.152,
+      "confusion_matrix": [
+        [
+          98,
+          6
+        ],
+        [
+          49,
+          48
+        ]
+      ]
+    }
+  },
+  "test": {
+    "accuracy": 0.667,
+    "precision": 0.651,
+    "recall": 0.667,
+    "specificity": 0.667,
+    "f1": 0.659,
+    "roc_auc": 0.817,
+    "brier": 0.169,
+    "confusion_matrix": [
+      [
+        30,
+        15
+      ],
+      [
+        14,
+        28
+      ]
+    ]
+  },
+  "test_calibration_curve": {
+    "predicted": [
+      0.145,
+      0.392,
+      0.604,
+      0.88
+    ],
+    "observed": [
+      0.083,
+      0.6,
+      0.435,
+      0.9
+    ]
+  }
+}
