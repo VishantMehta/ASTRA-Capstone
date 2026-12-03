@@ -233,7 +233,7 @@ export default function MagicCanvasPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <div
           className={`${webcamEnabled && !childMode ? 'lg:col-span-8' : 'lg:col-span-12'} rounded-xl border p-4 relative`}
-          style={{ backgroundColor: '#FAF9F6', borderColor: 'var(--border-subtle)' }}
+          style={{ backgroundColor: 'var(--bg-primary)', borderColor: 'var(--border-subtle)' }}
         >
           {mode === 'trace' && (
             <svg

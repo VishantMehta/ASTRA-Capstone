@@ -109,9 +109,9 @@ export default function ScreenerPage() {
         <div
           className="p-3 rounded-lg text-sm border flex items-center gap-2"
           style={{
-            backgroundColor: '#FDF2F0',
+            backgroundColor: 'var(--bg-alert)',
             borderColor: 'var(--accent-secondary)',
-            color: '#8C3B23',
+            color: 'var(--text-alert)',
           }}
         >
           <AlertCircle className="w-4 h-4 shrink-0" />

@@ -165,9 +165,9 @@ export default function DashboardPage() {
         <div
           className="rounded-xl border p-6 text-sm"
           style={{
-            backgroundColor: '#FDF2F0',
+            backgroundColor: 'var(--bg-alert)',
             borderColor: 'var(--accent-secondary)',
-            color: '#8C3B23',
+            color: 'var(--text-alert)',
           }}
         >
           {error}
@@ -344,24 +344,30 @@ export default function DashboardPage() {
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={analytics.dailySeries}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
-                <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#4B5563' }} />
-                <YAxis tick={{ fontSize: 11, fill: '#4B5563' }} />
-                <Tooltip />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--grid-stroke)" />
+                <XAxis dataKey="date" tick={{ fontSize: 11, fill: 'var(--chart-axis)' }} />
+                <YAxis tick={{ fontSize: 11, fill: 'var(--chart-axis)' }} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: 'var(--surface-card)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--text-heading)',
+                  }}
+                />
                 <Area
                   type="monotone"
                   dataKey="avgAccuracy"
                   name="Accuracy (%)"
-                  stroke="#1F6E66"
-                  fill="#E6F0EC"
+                  stroke="var(--accent-primary)"
+                  fill="var(--accent-sage)"
                   strokeWidth={2}
                 />
                 <Area
                   type="monotone"
                   dataKey="durationMinutes"
                   name="Duration (min)"
-                  stroke="#C86D51"
-                  fill="#FDF2F0"
+                  stroke="var(--accent-secondary)"
+                  fill="var(--bg-alert)"
                   strokeWidth={2}
                 />
               </AreaChart>
@@ -382,12 +388,18 @@ export default function DashboardPage() {
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={analytics.dailySeries}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
-                <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#4B5563' }} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#4B5563' }} />
-                <Tooltip />
-                <Bar dataKey="completed" name="Completed" fill="#1F6E66" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="skipped" name="Skipped" fill="#C86D51" radius={[4, 4, 0, 0]} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--grid-stroke)" />
+                <XAxis dataKey="date" tick={{ fontSize: 11, fill: 'var(--chart-axis)' }} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: 'var(--chart-axis)' }} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: 'var(--surface-card)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--text-heading)',
+                  }}
+                />
+                <Bar dataKey="completed" name="Completed" fill="var(--accent-primary)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="skipped" name="Skipped" fill="var(--accent-secondary)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -456,8 +468,8 @@ export default function DashboardPage() {
                       <span
                         className="px-2.5 py-1 rounded-md text-xs font-medium"
                         style={{
-                          backgroundColor: s.status === 'completed' ? 'var(--accent-sage)' : '#FDF2F0',
-                          color: s.status === 'completed' ? 'var(--accent-primary)' : '#8C3B23',
+                          backgroundColor: s.status === 'completed' ? 'var(--accent-sage)' : 'var(--bg-alert)',
+                          color: s.status === 'completed' ? 'var(--accent-primary)' : 'var(--text-alert)',
                         }}
                       >
                         {s.status}

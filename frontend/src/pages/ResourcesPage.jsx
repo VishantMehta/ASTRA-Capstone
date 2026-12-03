@@ -101,7 +101,7 @@ export default function ResourcesPage() {
       {error && (
         <div
           className="rounded-xl border p-4 text-sm"
-          style={{ backgroundColor: '#FDF2F0', borderColor: 'var(--accent-secondary)', color: '#8C3B23' }}
+          style={{ backgroundColor: 'var(--bg-alert)', borderColor: 'var(--accent-secondary)', color: 'var(--text-alert)' }}
         >
           {error}
         </div>

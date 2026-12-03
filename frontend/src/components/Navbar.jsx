@@ -1,15 +1,55 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { ShieldCheck, Sparkles, LogOut, LayoutDashboard, ClipboardList, BookOpen, HeartHandshake } from 'lucide-react';
-import { setChildMode } from '../store/uiSlice';
+import {
+  ShieldCheck,
+  Sparkles,
+  LogOut,
+  LayoutDashboard,
+  ClipboardList,
+  BookOpen,
+  HeartHandshake,
+  Moon,
+  Sun,
+} from 'lucide-react';
+import { setChildMode, toggleTheme } from '../store/uiSlice';
 import { logout } from '../store/authSlice';
+
+function AstraLogoMark() {
+  return (
+    <svg
+      width="28"
+      height="28"
+      viewBox="0 0 28 28"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <rect
+        x="1"
+        y="1"
+        width="26"
+        height="26"
+        rx="7"
+        stroke="var(--accent-primary)"
+        strokeWidth="1.5"
+        fill="var(--accent-sage)"
+      />
+      <path
+        d="M14 5.5L16.1 11.9L22.5 14L16.1 16.1L14 22.5L11.9 16.1L5.5 14L11.9 11.9L14 5.5Z"
+        fill="var(--accent-primary)"
+      />
+      <circle cx="14" cy="14" r="2" fill="var(--surface-card)" />
+    </svg>
+  );
+}
 
 export default function Navbar() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
   const childMode = useSelector((state) => state.ui.childMode);
+  const theme = useSelector((state) => state.ui.theme);
   const user = useSelector((state) => state.auth.user);
 
   const [exitModalOpen, setExitModalOpen] = useState(false);
@@ -52,14 +92,28 @@ export default function Navbar() {
         }}
       >
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <Link to="/" className="flex items-center gap-2.5 font-semibold text-lg tracking-tight" style={{ color: 'var(--text-heading)' }}>
-            <span
-              className="w-8 h-8 rounded-lg flex items-center justify-center text-white text-sm font-bold"
-              style={{ backgroundColor: 'var(--accent-primary)' }}
-            >
-              A
-            </span>
-            <span>ASTRA</span>
+          <Link
+            to="/"
+            className="flex items-center gap-2.5 group"
+            style={{ color: 'var(--text-heading)' }}
+          >
+            <AstraLogoMark />
+            <div className="flex items-baseline gap-1.5">
+              <span
+                className="text-base font-bold tracking-[0.16em]"
+                style={{ fontFamily: 'var(--font-heading)', color: 'var(--text-heading)' }}
+              >
+                ASTRA
+              </span>
+              {!childMode && (
+                <span
+                  className="hidden sm:inline text-[11px] font-medium tracking-wide"
+                  style={{ color: 'var(--text-body)' }}
+                >
+                  Care
+                </span>
+              )}
+            </div>
           </Link>
 
           {!childMode && (
@@ -84,7 +138,24 @@ export default function Navbar() {
             </nav>
           )}
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
+            {!childMode && (
+              <button
+                type="button"
+                onClick={() => dispatch(toggleTheme())}
+                aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+                title={theme === 'dark' ? 'Light theme' : 'Dark theme'}
+                className="p-2 rounded-lg border cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--bg-primary)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--text-heading)',
+                }}
+              >
+                {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              </button>
+            )}
+
             <button
               type="button"
               onClick={handleToggleMode}

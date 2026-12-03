@@ -59,9 +59,9 @@ export default function RegisterPage() {
           <div
             className="p-3 rounded-lg text-sm border"
             style={{
-              backgroundColor: '#FDF2F0',
+              backgroundColor: 'var(--bg-alert)',
               borderColor: 'var(--accent-secondary)',
-              color: '#8C3B23',
+              color: 'var(--text-alert)',
             }}
           >
             {error}

@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  /* Caregiver Mode Palette */
+  /* Caregiver Mode — Light Palette */
   --bg-primary: #FAF9F6;
   --bg-secondary: #F3F1EC;
   --surface-card: #FFFFFF;
@@ -12,12 +12,34 @@
   --accent-sage: #E6F0EC;
   --text-heading: #111827;
   --text-body: #4B5563;
+  --bg-alert: #FDF2F0;
+  --text-alert: #8C3B23;
+  --grid-stroke: #E5E7EB;
+  --chart-axis: #4B5563;
   --font-heading: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
+[data-mode="caregiver"][data-theme="dark"] {
+  /* Caregiver Mode — Dark Palette */
+  --bg-primary: #0E1312;
+  --bg-secondary: #151C1A;
+  --surface-card: #1A2220;
+  --border-subtle: #283330;
+  --accent-primary: #2FA396;
+  --accent-primary-hover: #258A7F;
+  --accent-secondary: #D98266;
+  --accent-sage: #1B332E;
+  --text-heading: #F2F4F3;
+  --text-body: #A4B0AC;
+  --bg-alert: #2E1C18;
+  --text-alert: #F2A38C;
+  --grid-stroke: #283330;
+  --chart-axis: #9CA8A4;
+}
+
 [data-mode="child"] {
-  /* Research-Backed Child Mode Palette */
+  /* Research-Backed Child Mode Palette (Always Low-Stimulation) */
   --bg-primary: #F4F1EA;
   --bg-secondary: #EAE6DC;
   --surface-card: #DDE5D7;
@@ -28,6 +50,10 @@
   --accent-sage: #DDE5D7;
   --text-heading: #2C3539;
   --text-body: #2C3539;
+  --bg-alert: #EAE6DC;
+  --text-alert: #2C3539;
+  --grid-stroke: #C8D3C0;
+  --chart-axis: #2C3539;
 }
 
 [data-mode="child"] *,

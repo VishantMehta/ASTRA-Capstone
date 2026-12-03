@@ -99,48 +99,79 @@ export default function LandingPage() {
   return (
     <main className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-16">
       {/* Editorial Hero */}
-      <section className="max-w-3xl space-y-6">
-        <div
-          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border"
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div className="lg:col-span-8 space-y-6">
+          <div className="flex items-center gap-3">
+            <span
+              className="w-7 h-[2px] inline-block"
+              style={{ backgroundColor: 'var(--accent-primary)' }}
+            />
+            <span
+              className="text-xs font-semibold uppercase tracking-[0.14em]"
+              style={{ color: 'var(--accent-primary)' }}
+            >
+              Preliminary Screening &amp; Daily Caregiver Support
+            </span>
+          </div>
+
+          <h1 className="text-4xl sm:text-5xl font-semibold tracking-tight leading-[1.12]">
+            Structured daily support for autistic children and their caregivers.
+          </h1>
+
+          <p className="text-lg leading-relaxed max-w-2xl" style={{ color: 'var(--text-body)' }}>
+            ASTRA brings together a 10-question behavioral screener, sensory-friendly practice activities, day-by-day progress charts, and a verified directory of Indian specialists in one calm workspace.
+          </p>
+
+          <div className="flex flex-wrap items-center gap-4 pt-2">
+            <Link
+              to="/screener"
+              className="px-6 py-3 rounded-lg text-white font-medium inline-flex items-center gap-2"
+              style={{ backgroundColor: 'var(--accent-primary)' }}
+            >
+              <span>Start Preliminary Screener</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+
+            <Link
+              to="/login"
+              className="px-6 py-3 rounded-lg font-medium border inline-flex items-center gap-2"
+              style={{
+                backgroundColor: 'var(--surface-card)',
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--text-heading)',
+              }}
+            >
+              Caregiver Login
+            </Link>
+          </div>
+        </div>
+
+        {/* Crisp Architectural Summary Card */}
+        <aside
+          className="lg:col-span-4 rounded-xl border p-6 space-y-4"
           style={{
-            backgroundColor: 'var(--accent-sage)',
+            backgroundColor: 'var(--surface-card)',
             borderColor: 'var(--border-subtle)',
-            color: 'var(--accent-primary)',
           }}
         >
-          <span>Preliminary Screening &amp; Daily Caregiver Support</span>
-        </div>
-
-        <h1 className="text-4xl sm:text-5xl font-semibold tracking-tight leading-tight">
-          Structured daily support for autistic children and their caregivers.
-        </h1>
-
-        <p className="text-lg leading-relaxed" style={{ color: 'var(--text-body)' }}>
-          ASTRA brings together a 10-question behavioral screener, sensory-friendly practice activities, day-by-day progress charts, and a verified directory of Indian specialists in one calm workspace.
-        </p>
-
-        <div className="flex flex-wrap items-center gap-4 pt-2">
-          <Link
-            to="/screener"
-            className="px-6 py-3 rounded-lg text-white font-medium inline-flex items-center gap-2"
-            style={{ backgroundColor: 'var(--accent-primary)' }}
-          >
-            <span>Start Preliminary Screener</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-
-          <Link
-            to="/login"
-            className="px-6 py-3 rounded-lg font-medium border inline-flex items-center gap-2"
-            style={{
-              backgroundColor: 'var(--surface-card)',
-              borderColor: 'var(--border-subtle)',
-              color: 'var(--text-heading)',
-            }}
-          >
-            Caregiver Login
-          </Link>
-        </div>
+          <p className="text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: 'var(--text-body)' }}>
+            Platform Overview
+          </p>
+          <div className="space-y-3 divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
+            <div className="pt-1 flex items-center justify-between text-sm">
+              <span style={{ color: 'var(--text-body)' }}>Screener</span>
+              <span className="font-semibold" style={{ color: 'var(--text-heading)' }}>Q-CHAT-10</span>
+            </div>
+            <div className="pt-3 flex items-center justify-between text-sm">
+              <span style={{ color: 'var(--text-body)' }}>Practice Modules</span>
+              <span className="font-semibold" style={{ color: 'var(--text-heading)' }}>3 Guided Activities</span>
+            </div>
+            <div className="pt-3 flex items-center justify-between text-sm">
+              <span style={{ color: 'var(--text-body)' }}>Sensory View</span>
+              <span className="font-semibold" style={{ color: 'var(--text-heading)' }}>Child Mode Ready</span>
+            </div>
+          </div>
+        </aside>
       </section>
 
       {/* Non-diagnostic Disclaimer */}
@@ -215,7 +246,7 @@ export default function LandingPage() {
             <Link
               key={to}
               to={to}
-              className="rounded-xl border p-6 flex flex-col justify-between gap-5 hover:border-[#1F6E66]"
+              className="rounded-xl border p-6 flex flex-col justify-between gap-5"
               style={{
                 backgroundColor: 'var(--surface-card)',
                 borderColor: 'var(--border-subtle)',
