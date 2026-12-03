@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Air Canvas</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Air <span>Canvas</span></h1>
+      <div class="pill"><i id="dot"></i><span id="mode">Connecting</span></div>
+    </header>
+    <div class="layout">
+      <section class="stage">
+        <img src="{{ url_for('video_feed') }}" alt="Live air drawing view">
+      </section>
+      <aside>
+        <div class="card">
+          <h2>Colour</h2>
+          <div class="row" id="colors">
+            {% for name, hex in [('Black','#000000'),('Red','#ff0000'),('Green','#00b400'),('Blue','#0046ff'),('Yellow','#dcdc00'),('Magenta','#dc00dc')] %}
+            <button class="swatch" style="--c: {{ hex }}" data-idx="{{ loop.index0 }}" title="{{ name }}" aria-label="{{ name }}"></button>
+            {% endfor %}
+          </div>
+          <h2>Brush</h2>
+          <div class="row" id="brushes">
+            <button class="brush" data-idx="6">Small</button>
+            <button class="brush" data-idx="7">Medium</button>
+            <button class="brush" data-idx="8">Large</button>
+          </div>
+        </div>
+        <div class="card">
+          <a class="btn primary" href="/api/drawing.png" download="drawing.png">Download drawing</a>
+          <button class="btn" id="clear">Clear canvas</button>
+          <p id="status">Ready</p>
+        </div>
+        <div class="card">
+          <h2>Gestures</h2>
+          <ul>
+            <li><b>Index finger</b> draw</li>
+            <li><b>Index + middle</b> erase</li>
+            <li><b>Open hand, hold 1s</b> clear</li>
+            <li><b>Fist</b> pause</li>
+            <li><b>Hover top bar</b> pick a tool</li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </main>
+  <script>
+    const post = url => fetch(url, { method: 'POST' });
+    document.querySelectorAll('[data-idx]').forEach(b => b.onclick = () => post('/api/select/' + b.dataset.idx));
+    document.getElementById('clear').onclick = () => post('/api/clear');
+    const mark = (sel, i) => document.querySelectorAll(sel).forEach((b, n) => b.classList.toggle('active', n === i));
+    async function poll() {
+      try {
+        const s = await (await fetch('/api/state')).json();
+        document.getElementById('mode').textContent = s.mode;
+        document.getElementById('status').textContent = s.status;
+        document.getElementById('dot').className = 'on';
+        mark('.swatch', s.color);
+        mark('.brush', s.brush);
+      } catch (e) {
+        document.getElementById('mode').textContent = 'Offline';
+        document.getElementById('dot').className = '';
+      }
+      setTimeout(poll, 250);
+    }
+    poll();
+  </script>
+</body>
+</html>
