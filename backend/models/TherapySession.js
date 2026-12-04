@@ -40,6 +40,8 @@ const therapySessionSchema = new mongoose.Schema(
       beatsHit: { type: Number, default: 0 },
       responseLatencyMs: { type: Number, default: 0 },
       engagementScore: { type: Number, default: 0 },
+      // Rewards
+      stars: { type: Number, default: 0 },
     },
     notes: {
       type: String,
