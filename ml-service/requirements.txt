@@ -6,12 +6,13 @@ python-multipart
 
 # Shared Numerical & Computer Vision Stack (conflict-free)
 numpy==1.26.4
-mediapipe==0.10.14
+mediapipe==0.10.21
 protobuf>=3.20.3,<5.0.0
 opencv-python>=4.9.0
 
 # Emotion Mirror
 fer>=22.5.0
+setuptools<81  # fer imports pkg_resources
 tensorflow>=2.15.0
 
 # Screening (Scikit-learn)

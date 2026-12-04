@@ -385,6 +385,7 @@ def analyze_emotion_mirror(payload: EmotionMirrorRequest):
                 "confidence": round(confidence, 2),
                 "targetMatched": dominant.lower() == target,
                 "faceDetected": True,
+                "emotions": {k: round(float(v), 2) for k, v in emotions.items()},
                 "timestamp": timestamp,
             }
 

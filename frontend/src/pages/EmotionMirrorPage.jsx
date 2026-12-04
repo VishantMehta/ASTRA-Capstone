@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
-import { Camera, CameraOff, CheckCircle2, Play, Square, Save } from 'lucide-react';
+import { Camera, CameraOff, Play, Square } from 'lucide-react';
 import { apiRequest } from '../utils/api';
+import { PlayShell, Stat, Celebration, SaveBar } from '../components/Playful';
 
 const EMOTIONS = [
-  { name: 'Happy', targetKey: 'happy', prompt: 'Show a gentle smile' },
-  { name: 'Sad', targetKey: 'sad', prompt: 'Show a downturned, quiet expression' },
-  { name: 'Surprised', targetKey: 'surprise', prompt: 'Raise your eyebrows gently' },
-  { name: 'Neutral', targetKey: 'neutral', prompt: 'Relax your face in a calm resting expression' },
+  { name: 'Happy', emoji: '😊', color: '#FFD84D', targetKey: 'happy', prompt: 'Show a gentle smile' },
+  { name: 'Sad', emoji: '😢', color: '#8EC5FF', targetKey: 'sad', prompt: 'Show a downturned, quiet expression' },
+  { name: 'Surprised', emoji: '😮', color: '#FFAD7A', targetKey: 'surprise', prompt: 'Raise your eyebrows gently' },
+  { name: 'Neutral', emoji: '😌', color: '#9BE3B0', targetKey: 'neutral', prompt: 'Relax your face in a calm resting expression' },
 ];
 
 export default function EmotionMirrorPage() {
@@ -18,6 +19,8 @@ export default function EmotionMirrorPage() {
   const offscreenCanvasRef = useRef(null);
   const streamRef = useRef(null);
   const inFlightRef = useRef(false);
+  const holdRef = useRef(0);
+  const celebrateTimerRef = useRef(null);
 
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraError, setCameraError] = useState('');
@@ -29,6 +32,7 @@ export default function EmotionMirrorPage() {
   const [celebrating, setCelebrating] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [saveMessage, setSaveMessage] = useState('');
+  const [stars, setStars] = useState(0);
 
   const stopCamera = () => {
     if (streamRef.current) {
@@ -48,13 +52,14 @@ export default function EmotionMirrorPage() {
       }
       setCameraActive(true);
     } catch {
-      setCameraError('Camera access was not granted. You can still run simulated expression checks below.');
+      setCameraError('Camera access was not granted. Please allow the camera and try again.');
     }
   };
 
   useEffect(() => {
     return () => {
       stopCamera();
+      clearTimeout(celebrateTimerRef.current);
     };
   }, []);
 
@@ -75,7 +80,9 @@ export default function EmotionMirrorPage() {
   };
 
   useEffect(() => {
-    if (!polling) return undefined;
+    if (!polling || !cameraActive) return undefined;
+    holdRef.current = 0;
+    let cancelled = false;
 
     const timer = setInterval(() => {
       setElapsedSeconds((s) => s + 1);
@@ -96,12 +103,23 @@ export default function EmotionMirrorPage() {
             targetEmotion: targetKey,
           }),
         });
+        if (cancelled) return;
         setLatestDetection(res);
+        // Offline fallback results are random, so they never count or reward.
+        if (res.source !== 'python-ml') return;
         setAttemptsCount((a) => a + 1);
         if (res.targetMatched === true) {
           setMatchedCount((m) => m + 1);
-          setCelebrating(true);
-          setTimeout(() => setCelebrating(false), 1800);
+          holdRef.current += 1;
+          // One star for holding the face for two readings in a row.
+          if (holdRef.current === 2) {
+            setStars((s) => s + 1);
+            setCelebrating(true);
+            clearTimeout(celebrateTimerRef.current);
+            celebrateTimerRef.current = setTimeout(() => setCelebrating(false), 2200);
+          }
+        } else {
+          holdRef.current = 0;
         }
       } catch {
         // Keep session running smoothly on transient errors
@@ -111,6 +129,7 @@ export default function EmotionMirrorPage() {
     }, 600);
 
     return () => {
+      cancelled = true;
       clearInterval(timer);
       clearInterval(pollInterval);
     };
@@ -123,8 +142,11 @@ export default function EmotionMirrorPage() {
       setSaveMessage('Sign in as a caregiver to save this session to your dashboard.');
       return;
     }
-    const accuracyScore =
-      attemptsCount > 0 ? Math.min(100, Math.round((matchedCount / attemptsCount) * 100)) : 75;
+    if (attemptsCount === 0) {
+      setSaveMessage('Play with the camera first, then save your stars.');
+      return;
+    }
+    const accuracyScore = Math.min(100, Math.round((matchedCount / attemptsCount) * 100));
 
     try {
       await apiRequest('/sessions', {
@@ -135,6 +157,7 @@ export default function EmotionMirrorPage() {
           durationSeconds: Math.max(elapsedSeconds, 15),
           accuracyScore,
           metrics: {
+            stars,
             targetEmotion,
             matchedCount,
             attemptsCount,
@@ -147,196 +170,94 @@ export default function EmotionMirrorPage() {
     }
   };
 
-  const activePrompt = EMOTIONS.find((e) => e.name === targetEmotion)?.prompt;
+  const active = EMOTIONS.find((e) => e.name === targetEmotion);
+  const offline = latestDetection && latestDetection.source !== 'python-ml';
+
+  let feedback = 'Turn on the camera and press Play!';
+  if (cameraActive && polling) {
+    if (offline) feedback = 'The face helper is resting. Ask a grown-up to start it.';
+    else if (latestDetection?.faceDetected === false) feedback = 'Peek-a-boo! Move your face into the picture.';
+    else if (latestDetection?.targetMatched) feedback = `Yay! That is a ${targetEmotion} face!`;
+    else feedback = `${active.prompt}. You can do it!`;
+  }
 
   return (
-    <main className={`${childMode ? 'max-w-xl' : 'max-w-5xl'} mx-auto px-4 sm:px-6 py-10 space-y-6`}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-2xl sm:text-3xl font-semibold">Emotion Mirror</h1>
-          <p className="text-sm" style={{ color: 'var(--text-body)' }}>
-            Pick a target expression, look into the mirror preview, and match the expression calmly.
-          </p>
-        </div>
+    <PlayShell
+      tone="mirror"
+      emoji="🪞"
+      title="Emotion Mirror"
+      subtitle="Pick a feeling and copy it with your face!"
+      engine={!childMode && latestDetection?.source && (offline ? 'Engine: offline' : 'Engine: Python ML (FER)')}
+    >
+      <Celebration show={celebrating} />
 
-        {latestDetection?.source && !childMode && (
-          <span
-            className="text-xs font-medium px-2.5 py-1 rounded-md border"
-            style={{
-              backgroundColor: 'var(--surface-card)',
-              borderColor: 'var(--border-subtle)',
-              color: 'var(--text-body)',
-            }}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        {EMOTIONS.map(({ name, emoji, color }) => (
+          <button
+            key={name}
+            type="button"
+            aria-pressed={targetEmotion === name}
+            onClick={() => setTargetEmotion(name)}
+            className="play-btn play-tile"
+            style={{ backgroundColor: color }}
           >
-            Engine: {latestDetection.source === 'python-ml' ? 'Python ML (FER)' : 'Fallback'}
-          </span>
-        )}
+            <span className="play-emoji" aria-hidden="true">{emoji}</span>
+            <span>{name}</span>
+          </button>
+        ))}
       </div>
 
-      {/* Emotion Selector */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {EMOTIONS.map(({ name }) => {
-          const selected = targetEmotion === name;
-          return (
-            <button
-              key={name}
-              type="button"
-              onClick={() => setTargetEmotion(name)}
-              className="px-4 py-3 rounded-xl border font-medium cursor-pointer"
-              style={{
-                backgroundColor: selected ? 'var(--accent-primary)' : 'var(--surface-card)',
-                color: selected ? '#FFFFFF' : 'var(--text-heading)',
-                borderColor: selected ? 'var(--accent-primary)' : 'var(--border-subtle)',
-              }}
-            >
-              {name}
-            </button>
-          );
-        })}
-      </div>
-
-      <div className={`grid grid-cols-1 ${childMode ? '' : 'lg:grid-cols-12'} gap-6`}>
-        {/* Webcam Preview */}
-        <section
-          className={`${childMode ? '' : 'lg:col-span-7'} rounded-xl border p-5 space-y-4`}
-          style={{ backgroundColor: 'var(--surface-card)', borderColor: 'var(--border-subtle)' }}
-        >
-          <div
-            className="aspect-video w-full rounded-lg border overflow-hidden flex items-center justify-center relative"
-            style={{ backgroundColor: 'var(--bg-secondary)', borderColor: 'var(--border-subtle)' }}
-          >
-            <video
-              ref={videoRef}
-              autoPlay
-              playsInline
-              muted
-              className={`w-full h-full object-cover ${cameraActive ? 'block' : 'hidden'}`}
-              style={{ transform: 'scaleX(-1)' }}
-            />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <section className="lg:col-span-8 play-card space-y-4">
+          <div className="play-stage aspect-video" style={{ border: `8px solid ${active.color}` }}>
+            <video ref={videoRef} autoPlay playsInline muted className={cameraActive ? 'block' : 'hidden'} />
             {!cameraActive && (
-              <div className="text-center p-6 space-y-2">
-                <CameraOff className="w-8 h-8 mx-auto" style={{ color: 'var(--text-body)' }} />
-                <p className="text-sm" style={{ color: 'var(--text-body)' }}>
-                  Camera preview is paused.
-                </p>
-              </div>
-            )}
-
-            {celebrating && (
-              <div
-                className="absolute inset-x-4 bottom-4 rounded-lg border px-4 py-3 flex items-center gap-2"
-                style={{
-                  backgroundColor: 'var(--accent-sage)',
-                  borderColor: 'var(--accent-primary)',
-                  color: 'var(--text-heading)',
-                }}
-              >
-                <CheckCircle2 className="w-5 h-5 shrink-0" style={{ color: 'var(--accent-primary)' }} />
-                <span className="text-sm font-medium">Nice match! You showed {targetEmotion}.</span>
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
+                <span className="text-7xl" aria-hidden="true">{active.emoji}</span>
+                <p className="font-semibold">Your magic mirror is sleeping</p>
               </div>
             )}
           </div>
-
-          {cameraError && (
-            <p className="text-xs" style={{ color: 'var(--accent-secondary)' }}>
-              {cameraError}
-            </p>
-          )}
-
-          <div className="flex flex-wrap gap-3">
-            {!cameraActive ? (
-              <button
-                type="button"
-                onClick={startCamera}
-                className="px-4 py-2.5 rounded-lg border text-sm font-medium inline-flex items-center gap-2 cursor-pointer"
-                style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-primary)' }}
-              >
-                <Camera className="w-4 h-4" />
-                <span>Enable Camera</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={stopCamera}
-                className="px-4 py-2.5 rounded-lg border text-sm font-medium inline-flex items-center gap-2 cursor-pointer"
-                style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-primary)' }}
-              >
-                <CameraOff className="w-4 h-4" />
-                <span>Stop Camera</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setPolling((p) => !p)}
-              className="px-5 py-2.5 rounded-lg text-white text-sm font-medium inline-flex items-center gap-2 cursor-pointer"
-              style={{ backgroundColor: 'var(--accent-primary)' }}
-            >
-              {polling ? <Square className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-              <span>{polling ? 'Pause Practice' : 'Start Practice'}</span>
+          <p className="text-xl font-bold text-center" role="status">{feedback}</p>
+          {cameraError && <p className="text-center">{cameraError}</p>}
+          <div className="flex flex-wrap justify-center gap-4">
+            <button type="button" onClick={cameraActive ? () => { stopCamera(); setPolling(false); } : startCamera} className="play-btn">
+              {cameraActive ? <CameraOff className="w-5 h-5" /> : <Camera className="w-5 h-5" />}
+              <span>{cameraActive ? 'Camera Off' : 'Camera On'}</span>
+            </button>
+            <button type="button" onClick={() => setPolling((v) => !v)} disabled={!cameraActive} className="play-btn play-btn-go">
+              {polling ? <Square className="w-5 h-5" /> : <Play className="w-5 h-5" />}
+              <span>{polling ? 'Pause' : 'Play'}</span>
             </button>
           </div>
         </section>
 
-        {/* Prompt & Telemetry */}
-        <section
-          className={`${childMode ? '' : 'lg:col-span-5'} rounded-xl border p-6 flex flex-col justify-between gap-6`}
-          style={{ backgroundColor: 'var(--surface-card)', borderColor: 'var(--border-subtle)' }}
-        >
-          <div className="space-y-4">
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wider" style={{ color: 'var(--accent-primary)' }}>
-                Current Prompt
-              </p>
-              <h2 className="text-2xl font-semibold mt-1">{targetEmotion}</h2>
-              <p className="text-sm mt-1" style={{ color: 'var(--text-body)' }}>
-                {activePrompt}
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div className="p-3.5 rounded-lg border" style={{ backgroundColor: 'var(--bg-primary)', borderColor: 'var(--border-subtle)' }}>
-                <p className="text-xs" style={{ color: 'var(--text-body)' }}>Matches</p>
-                <p className="text-xl font-semibold">{matchedCount} / {attemptsCount}</p>
-              </div>
-              <div className="p-3.5 rounded-lg border" style={{ backgroundColor: 'var(--bg-primary)', borderColor: 'var(--border-subtle)' }}>
-                <p className="text-xs" style={{ color: 'var(--text-body)' }}>Time</p>
-                <p className="text-xl font-semibold">{elapsedSeconds}s</p>
-              </div>
-            </div>
-
-            {latestDetection && (
-              <div className="p-4 rounded-lg border space-y-1" style={{ backgroundColor: 'var(--bg-secondary)', borderColor: 'var(--border-subtle)' }}>
-                <p className="text-xs font-medium" style={{ color: 'var(--text-body)' }}>
-                  Latest Reading
-                </p>
-                <p className="text-base font-semibold capitalize">
-                  {latestDetection.faceDetected === false
-                    ? 'No face detected'
-                    : `${latestDetection.detectedEmotion} (${Math.round((latestDetection.confidence || 0) * 100)}%)`}
-                </p>
-              </div>
-            )}
+        <section className="lg:col-span-4 play-card space-y-4">
+          <div className="text-center">
+            <span className="text-7xl" aria-hidden="true">{active.emoji}</span>
+            <h2 className="text-2xl">{targetEmotion}</h2>
+            <p>{active.prompt}</p>
           </div>
-
-          <div className="space-y-3">
-            <button
-              type="button"
-              onClick={handleSaveSession}
-              className="w-full px-5 py-3 rounded-lg text-white text-sm font-medium inline-flex items-center justify-center gap-2 cursor-pointer"
-              style={{ backgroundColor: 'var(--accent-primary)' }}
-            >
-              <Save className="w-4 h-4" />
-              <span>Finish &amp; Save Session</span>
-            </button>
-            {saveMessage && (
-              <p className="text-xs text-center" style={{ color: 'var(--text-body)' }}>
-                {saveMessage}
-              </p>
-            )}
-          </div>
+          {EMOTIONS.map((e) => {
+            const score = Math.round((latestDetection?.emotions?.[e.targetKey] || 0) * 100);
+            return (
+              <div key={e.name} className="flex items-center gap-2">
+                <span className="text-2xl" role="img" aria-label={e.name}>{e.emoji}</span>
+                <div className="play-meter flex-1">
+                  <span style={{ width: `${score}%`, backgroundColor: e.color }} />
+                </div>
+                {!childMode && <span className="text-xs w-9 text-right">{score}%</span>}
+              </div>
+            );
+          })}
         </section>
       </div>
-    </main>
+
+      <SaveBar onSave={handleSaveSession} message={saveMessage}>
+        <Stat emoji="⭐" label="Stars" value={stars} />
+        {!childMode && <Stat emoji="🎯" label="Matches" value={`${matchedCount} / ${attemptsCount}`} />}
+        <Stat emoji="⏰" label="Time" value={`${elapsedSeconds}s`} />
+      </SaveBar>
+    </PlayShell>
   );
 }

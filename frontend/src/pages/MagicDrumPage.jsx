@@ -1,14 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
-import { Camera, CameraOff, Volume2, Save } from 'lucide-react';
+import { Camera, CameraOff, RotateCcw, Volume2 } from 'lucide-react';
 import { apiRequest } from '../utils/api';
+import { PlayShell, Stat, Celebration, SaveBar } from '../components/Playful';
 
+// Ids and zones mirror DRUM_ZONES in ml-service/main.py.
 const DRUM_PADS = [
-  { id: 'kick', label: 'Warm Bass', freq: 110, type: 'sine', decay: 0.45 },
-  { id: 'snare', label: 'Soft Snare', freq: 175, type: 'triangle', decay: 0.35 },
-  { id: 'hi_hat', label: 'Hi-Hat Tap', freq: 330, type: 'sine', decay: 0.2 },
-  { id: 'crash', label: 'Calm Chime', freq: 440, type: 'sine', decay: 0.55 },
+  { id: 'hi_hat', label: 'Hi-Hat', emoji: '🔔', color: '#FFB07C', file: 'hi_hat', zone: { left: '8%', top: '10%' } },
+  { id: 'crash', label: 'Crash', emoji: '✨', color: '#D3AFFF', file: 'crash', zone: { left: '70%', top: '10%' } },
+  { id: 'kick', label: 'Big Drum', emoji: '🥁', color: '#9BE3B0', file: 'kick-drum', zone: { left: '8%', top: '60%' } },
+  { id: 'snare', label: 'Snare', emoji: '🪘', color: '#FFE08A', file: 'snare-drum', zone: { left: '70%', top: '60%' } },
 ];
+
+const MAX_LEVEL = 3;
+const SEQUENCE_LENGTH = { 1: 1, 2: 3, 3: 4 };
+const PRAISE = ['Wonderful!', 'You did it!', 'Super music!', 'Amazing work!'];
+
+const createSequence = (level) =>
+  Array.from({ length: SEQUENCE_LENGTH[level] }, () => DRUM_PADS[Math.floor(Math.random() * DRUM_PADS.length)].id);
+
+const newGame = () => ({ sequence: createSequence(1), step: 0, level: 1, stars: 0 });
 
 const ML_WS_BASE = (import.meta.env.VITE_ML_WS_URL || 'ws://localhost:8000').replace(/\/$/, '');
 
@@ -16,14 +27,17 @@ export default function MagicDrumPage() {
   const token = useSelector((state) => state.auth.token);
   const childMode = useSelector((state) => state.ui.childMode);
 
-  const audioCtxRef = useRef(null);
+  const soundsRef = useRef({});
+  const volumeRef = useRef(0.5);
+  const gameRef = useRef(null);
+  const celebrateTimerRef = useRef(null);
   const videoRef = useRef(null);
   const offscreenCanvasRef = useRef(null);
   const streamRef = useRef(null);
   const lastTapRef = useRef(null);
   const lastZoneHitRef = useRef({ drum: null, time: 0 });
 
-  const [volumeLimit, setVolumeLimit] = useState(0.45);
+  const [volume, setVolume] = useState(0.5);
   const [beatsHit, setBeatsHit] = useState(0);
   const [activePad, setActivePad] = useState(null);
   const [latencies, setLatencies] = useState([]);
@@ -32,6 +46,10 @@ export default function MagicDrumPage() {
   const [webcamError, setWebcamError] = useState('');
   const [mlSource, setMlSource] = useState(null);
   const [saveMessage, setSaveMessage] = useState('');
+  const [mode, setMode] = useState('challenge');
+  const [game, setGame] = useState(newGame);
+  const [message, setMessage] = useState('Tap the glowing drum!');
+  const [celebrating, setCelebrating] = useState(false);
 
   useEffect(() => {
     const timer = setInterval(() => setElapsedSeconds((s) => s + 1), 1000);
@@ -47,40 +65,54 @@ export default function MagicDrumPage() {
   };
 
   useEffect(() => {
-    return () => stopCamera();
+    return () => {
+      stopCamera();
+      clearTimeout(celebrateTimerRef.current);
+    };
   }, []);
 
-  const getAudioContext = () => {
-    if (!audioCtxRef.current) {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      audioCtxRef.current = new AudioCtx();
+  // The camera loop reads the latest game from a ref, so a hit never restarts the stream.
+  gameRef.current = { ...game, mode };
+
+  const playSound = useCallback((name) => {
+    if (!soundsRef.current[name]) soundsRef.current[name] = new Audio(`/sounds/${name}.mp3`);
+    const audio = soundsRef.current[name];
+    audio.volume = volumeRef.current;
+    audio.currentTime = 0;
+    audio.play().catch(() => {}); // browsers block audio until the first tap
+  }, []);
+
+  const advanceGame = useCallback((padId) => {
+    const current = gameRef.current;
+    if (current.mode === 'free') {
+      setMessage('Great music! Keep playing!');
+      return;
     }
-    if (audioCtxRef.current.state === 'suspended') {
-      audioCtxRef.current.resume();
+    // A wrong drum never takes anything away; the child just tries again.
+    if (padId !== current.sequence[current.step]) {
+      setMessage("That's okay! Try the glowing drum.");
+      return;
     }
-    return audioCtxRef.current;
-  };
+
+    let next = { ...current, step: current.step + 1 };
+    let text = PRAISE[Math.floor(Math.random() * PRAISE.length)];
+    if (next.step >= next.sequence.length) {
+      const stars = current.stars + 1;
+      const level = stars % 3 === 0 ? Math.min(MAX_LEVEL, current.level + 1) : current.level;
+      text = level > current.level ? 'New adventure unlocked!' : 'Amazing! You made magic music!';
+      next = { ...current, sequence: createSequence(level), step: 0, level, stars };
+      playSound('success');
+      setCelebrating(true);
+      clearTimeout(celebrateTimerRef.current);
+      celebrateTimerRef.current = setTimeout(() => setCelebrating(false), 2200);
+    }
+    gameRef.current = next;
+    setGame({ sequence: next.sequence, step: next.step, level: next.level, stars: next.stars });
+    setMessage(text);
+  }, [playSound]);
 
   const triggerPad = useCallback((pad) => {
-    const ctx = getAudioContext();
-    const now = ctx.currentTime;
-
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-
-    osc.type = pad.type;
-    osc.frequency.setValueAtTime(pad.freq, now);
-    osc.frequency.exponentialRampToValueAtTime(Math.max(40, pad.freq * 0.65), now + pad.decay);
-
-    const safePeak = Math.min(0.55, Math.max(0.05, volumeLimit));
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(safePeak, now + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + pad.decay);
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + pad.decay + 0.02);
+    playSound(pad.file);
 
     const tapTime = Date.now();
     if (lastTapRef.current) {
@@ -94,7 +126,8 @@ export default function MagicDrumPage() {
     setBeatsHit((b) => b + 1);
     setActivePad(pad.id);
     setTimeout(() => setActivePad(null), 180);
-  }, [volumeLimit]);
+    advanceGame(pad.id);
+  }, [playSound, advanceGame]);
 
   const handleDrumHitResult = useCallback((res) => {
     if (res.hitDrum) {
@@ -266,6 +299,7 @@ export default function MagicDrumPage() {
           durationSeconds: Math.max(elapsedSeconds, 15),
           accuracyScore: telemetry.engagementScore,
           metrics: {
+            stars: game.stars,
             beatsHit,
             responseLatencyMs: avgLatency,
             engagementScore: telemetry.engagementScore,
@@ -278,148 +312,139 @@ export default function MagicDrumPage() {
     }
   };
 
-  return (
-    <main className={`${childMode ? 'max-w-xl' : 'max-w-4xl'} mx-auto px-4 sm:px-6 py-10 space-y-6`}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-2xl sm:text-3xl font-semibold">Magic Drum</h1>
-          <p className="text-sm" style={{ color: 'var(--text-body)' }}>
-            Tap the pads or enable Air Drumming to explore gentle, volume-limited tones.
-          </p>
-        </div>
+  const target = mode === 'challenge' ? game.sequence[game.step] : null;
 
-        {mlSource && !childMode && (
-          <span
-            className="text-xs font-medium px-2.5 py-1 rounded-md border"
-            style={{
-              backgroundColor: 'var(--surface-card)',
-              borderColor: 'var(--border-subtle)',
-              color: 'var(--text-body)',
+  const chooseMode = (next) => {
+    setMode(next);
+    setGame((g) => ({ ...g, sequence: createSequence(g.level), step: 0 }));
+    setMessage(next === 'free' ? 'Create your own music!' : 'Tap the glowing drum!');
+  };
+
+  const resetGame = () => {
+    setGame(newGame());
+    setBeatsHit(0);
+    setLatencies([]);
+    setMessage('New game!');
+  };
+
+  return (
+    <PlayShell
+      tone="drum"
+      emoji="🥁"
+      title="Magic Drum"
+      subtitle="Play the drums, earn stars and grow your garden!"
+      engine={!childMode && mlSource && (mlSource === 'python-ml' ? 'Engine: Python ML (MediaPipe)' : 'Engine: offline')}
+    >
+      <Celebration show={celebrating} />
+
+      <div className="flex flex-wrap justify-center items-center gap-3">
+        <button type="button" aria-pressed={mode === 'challenge'} onClick={() => chooseMode('challenge')} className="play-btn">
+          🎯 Follow Me
+        </button>
+        <button type="button" aria-pressed={mode === 'free'} onClick={() => chooseMode('free')} className="play-btn">
+          🎶 Free Play
+        </button>
+        <button type="button" aria-pressed={airDrumming} onClick={toggleAirDrumming} className="play-btn">
+          {airDrumming ? <CameraOff className="w-5 h-5" /> : <Camera className="w-5 h-5" />}
+          {airDrumming ? 'Stop Air Drums' : 'Air Drums'}
+        </button>
+        <button type="button" onClick={resetGame} className="play-btn">
+          <RotateCcw className="w-5 h-5" /> New Game
+        </button>
+        <label className="play-btn">
+          <Volume2 className="w-5 h-5" />
+          <input
+            type="range"
+            aria-label="Volume"
+            min="0"
+            max="1"
+            step="0.1"
+            value={volume}
+            onChange={(e) => {
+              setVolume(Number(e.target.value));
+              volumeRef.current = Number(e.target.value);
             }}
-          >
-            Engine: {mlSource === 'python-ml' ? 'Python ML (MediaPipe)' : 'Fallback'}
-          </span>
+            className="w-28 cursor-pointer"
+          />
+        </label>
+      </div>
+
+      <div className="play-card text-center space-y-2">
+        <p className="text-2xl font-bold" role="status">{message}</p>
+        {mode === 'challenge' && (
+          <div className="flex justify-center gap-3" aria-label="Drums to play, in order">
+            {game.sequence.map((id, i) => (
+              <span key={i} className="text-4xl" style={{ opacity: i === game.step ? 1 : 0.35 }}>
+                {i < game.step ? '✅' : DRUM_PADS.find((p) => p.id === id).emoji}
+              </span>
+            ))}
+          </div>
         )}
       </div>
 
-      {/* Volume Limiter & Air Drumming Toggle */}
-      <div
-        className="rounded-xl border p-4 flex flex-wrap items-center justify-between gap-4"
-        style={{ backgroundColor: 'var(--surface-card)', borderColor: 'var(--border-subtle)' }}
-      >
-        <div className="flex flex-wrap items-center gap-3">
-          <Volume2 className="w-5 h-5" style={{ color: 'var(--accent-primary)' }} />
-          <label htmlFor="volume-limiter" className="text-sm font-medium">
-            Volume Limiter ({Math.round((volumeLimit / 0.55) * 100)}%)
-          </label>
-          <input
-            id="volume-limiter"
-            type="range"
-            min="0.08"
-            max="0.55"
-            step="0.05"
-            value={volumeLimit}
-            onChange={(e) => setVolumeLimit(Number(e.target.value))}
-            className="w-36 cursor-pointer"
-          />
-        </div>
-
-        <button
-          type="button"
-          onClick={toggleAirDrumming}
-          className="px-4 py-2 rounded-lg border text-sm font-medium inline-flex items-center gap-2 cursor-pointer"
-          style={{
-            backgroundColor: airDrumming ? 'var(--accent-primary)' : 'var(--bg-primary)',
-            color: airDrumming ? '#FFFFFF' : 'var(--text-heading)',
-            borderColor: airDrumming ? 'var(--accent-primary)' : 'var(--border-subtle)',
-          }}
-        >
-          {airDrumming ? <CameraOff className="w-4 h-4" /> : <Camera className="w-4 h-4" />}
-          <span>{airDrumming ? 'Stop Air Drumming' : 'Air Drumming (Camera ML)'}</span>
-        </button>
-      </div>
-
-      {webcamError && (
-        <p className="text-xs" style={{ color: 'var(--accent-secondary)' }}>
-          {webcamError}
-        </p>
-      )}
+      {webcamError && <p className="play-card text-center">{webcamError}</p>}
 
       {airDrumming && (
-        <div
-          className="rounded-xl border p-4 flex flex-col sm:flex-row items-center gap-4"
-          style={{ backgroundColor: 'var(--surface-card)', borderColor: 'var(--border-subtle)' }}
-        >
-          <video
-            ref={videoRef}
-            autoPlay
-            playsInline
-            muted
-            className="w-56 aspect-video rounded-lg object-cover border shrink-0"
-            style={{ borderColor: 'var(--border-subtle)', transform: 'scaleX(-1)' }}
-          />
-          <p className="text-sm" style={{ color: 'var(--text-body)' }}>
-            Move your index finger into the four corners of the camera frame (top-left: Hi-Hat, top-right: Calm Chime, bottom-left: Warm Bass, bottom-right: Soft Snare).
+        <div className="play-card max-w-xl mx-auto space-y-2">
+          <div className="play-stage aspect-[4/3]">
+            <video ref={videoRef} autoPlay playsInline muted />
+            {DRUM_PADS.map((pad) => (
+              <div
+                key={pad.id}
+                className="play-zone"
+                style={{
+                  ...pad.zone,
+                  width: '22%',
+                  height: '30%',
+                  backgroundColor: pad.color,
+                  borderColor: target === pad.id ? '#FFB800' : '#FFFFFF',
+                  borderWidth: target === pad.id ? 8 : 4,
+                  opacity: activePad === pad.id || target === pad.id ? 0.95 : 0.6,
+                }}
+              >
+                {pad.emoji}
+              </div>
+            ))}
+          </div>
+          <p className="text-center font-medium">
+            {mlSource === 'fallback'
+              ? 'The hand helper is resting. Ask a grown-up to start it.'
+              : '☝️ Point your finger into a coloured box to play it!'}
           </p>
         </div>
       )}
 
-      {/* Drum Pads Grid */}
-      <div className={`grid ${childMode ? 'grid-cols-1 gap-4' : 'grid-cols-2 gap-5'}`}>
-        {DRUM_PADS.map((pad) => {
-          const isActive = activePad === pad.id;
-          return (
-            <button
-              key={pad.id}
-              type="button"
-              onClick={() => triggerPad(pad)}
-              className="rounded-xl border p-8 text-center font-semibold text-lg cursor-pointer"
-              style={{
-                backgroundColor: isActive ? 'var(--accent-sage)' : 'var(--surface-card)',
-                borderColor: isActive ? 'var(--accent-primary)' : 'var(--border-subtle)',
-                color: 'var(--text-heading)',
-                minHeight: '120px',
-              }}
-            >
-              {pad.label}
-            </button>
-          );
-        })}
+      <div className="grid grid-cols-2 gap-6 max-w-xl mx-auto">
+        {DRUM_PADS.map((pad) => (
+          <button
+            key={pad.id}
+            type="button"
+            onClick={() => triggerPad(pad)}
+            className={`play-btn play-tile play-pad ${activePad === pad.id ? 'play-pad-hit' : ''} ${target === pad.id ? 'play-pad-target' : ''}`}
+            style={{ backgroundColor: pad.color }}
+          >
+            <span className="play-emoji" aria-hidden="true">{pad.emoji}</span>
+            <span>{pad.label}</span>
+          </button>
+        ))}
       </div>
 
-      {/* Session Telemetry & Save */}
-      <div
-        className="rounded-xl border p-4 flex flex-wrap items-center justify-between gap-4"
-        style={{ backgroundColor: 'var(--surface-card)', borderColor: 'var(--border-subtle)' }}
-      >
-        <div className="flex flex-wrap items-center gap-6 text-sm">
-          <span>
-            Beats Hit: <strong>{beatsHit}</strong>
-          </span>
-          <span>
-            Avg Interval: <strong>{avgLatency} ms</strong>
-          </span>
-          <span>
-            Time: <strong>{elapsedSeconds}s</strong>
-          </span>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleSaveSession}
-          className="px-5 py-2.5 rounded-lg text-white text-sm font-medium inline-flex items-center gap-2 cursor-pointer"
-          style={{ backgroundColor: 'var(--accent-primary)' }}
-        >
-          <Save className="w-4 h-4" />
-          <span>Finish &amp; Save Session</span>
-        </button>
-      </div>
-
-      {saveMessage && (
-        <p className="text-sm text-center" style={{ color: 'var(--text-body)' }}>
-          {saveMessage}
+      <div className="play-card text-center">
+        <h2 className="text-xl">My Magic Garden</h2>
+        <p className="text-4xl" aria-label={`${game.stars} flowers`}>
+          {game.stars === 0
+            ? '🌱'
+            : Array.from({ length: Math.min(game.stars, 15) }, (_, i) => ['🌸', '🌻', '🌷', '🌼', '🌺'][i % 5]).join(' ')}
         </p>
-      )}
-    </main>
+      </div>
+
+      <SaveBar onSave={handleSaveSession} message={saveMessage}>
+        <Stat emoji="⭐" label="Stars" value={game.stars} />
+        <Stat emoji="🚀" label="Level" value={game.level} />
+        <Stat emoji="🥁" label="Beats" value={beatsHit} />
+        <Stat emoji="⏰" label="Time" value={`${elapsedSeconds}s`} />
+        {!childMode && <Stat emoji="⚡" label="Avg interval" value={`${avgLatency} ms`} />}
+      </SaveBar>
+    </PlayShell>
   );
 }

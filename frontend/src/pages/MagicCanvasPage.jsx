@@ -1,14 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
-import { Camera, Hand, RotateCcw, Save } from 'lucide-react';
+import { Camera, Download, Eraser, Hand, RotateCcw } from 'lucide-react';
 import { apiRequest } from '../utils/api';
+import { PlayShell, Stat, SaveBar } from '../components/Playful';
 
 const PALETTE = [
-  { label: 'Teal', value: '#1F6E66' },
-  { label: 'Slate Blue', value: '#4A6B82' },
-  { label: 'Terracotta', value: '#C86D51' },
-  { label: 'Charcoal', value: '#2C3539' },
+  { label: 'Red', value: '#EF4444' },
+  { label: 'Orange', value: '#F97316' },
+  { label: 'Yellow', value: '#FACC15' },
+  { label: 'Green', value: '#22C55E' },
+  { label: 'Blue', value: '#3B82F6' },
+  { label: 'Purple', value: '#8B5CF6' },
+  { label: 'Pink', value: '#EC4899' },
+  { label: 'Black', value: '#1F2937' },
 ];
+
+const BRUSHES = [
+  { label: 'Small', size: 6 },
+  { label: 'Medium', size: 12 },
+  { label: 'Big', size: 24 },
+];
+
+const CLEAR_HOLD_MS = 1000;
 
 const SHAPES = ['Circle', 'Square', 'Triangle'];
 const ML_WS_BASE = (import.meta.env.VITE_ML_WS_URL || 'ws://localhost:8000').replace(/\/$/, '');
@@ -24,12 +37,16 @@ export default function MagicCanvasPage() {
   const drawingRef = useRef(false);
   const airDrawingActiveStrokeRef = useRef(false);
   const airPrevPointRef = useRef(null);
-  const strokeColorRef = useRef('#1F6E66');
+  const strokeColorRef = useRef('#3B82F6');
+  const brushSizeRef = useRef(12);
+  const clearSinceRef = useRef(null);
 
   const [inputMode, setInputMode] = useState('pointer'); // 'pointer' | 'camera'
   const [drawMode, setDrawMode] = useState('free'); // 'free' | 'trace'
   const [traceShape, setTraceShape] = useState('Circle');
-  const [strokeColor, setStrokeColor] = useState('#1F6E66');
+  const [strokeColor, setStrokeColor] = useState('#3B82F6');
+  const [brushSize, setBrushSize] = useState(12);
+  const [erasing, setErasing] = useState(false);
   const [strokesCompleted, setStrokesCompleted] = useState(0);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [webcamError, setWebcamError] = useState('');
@@ -39,7 +56,8 @@ export default function MagicCanvasPage() {
 
   useEffect(() => {
     strokeColorRef.current = strokeColor;
-  }, [strokeColor]);
+    brushSizeRef.current = brushSize;
+  }, [strokeColor, brushSize]);
 
   useEffect(() => {
     const timer = setInterval(() => setElapsedSeconds((s) => s + 1), 1000);
@@ -65,7 +83,11 @@ export default function MagicCanvasPage() {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
 
-    if (res.gesture === 'clear') {
+    // The open hand must be held, so a passing wave does not wipe the picture.
+    if (res.gesture !== 'clear') clearSinceRef.current = null;
+    else if (!clearSinceRef.current) clearSinceRef.current = Date.now();
+
+    if (res.gesture === 'clear' && Date.now() - clearSinceRef.current >= CLEAR_HOLD_MS) {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       airDrawingActiveStrokeRef.current = false;
       airPrevPointRef.current = null;
@@ -81,11 +103,11 @@ export default function MagicCanvasPage() {
 
       if (res.gesture === 'erase') {
         ctx.globalCompositeOperation = 'destination-out';
-        ctx.lineWidth = 22;
+        ctx.lineWidth = 40;
       } else {
         ctx.globalCompositeOperation = 'source-over';
         ctx.strokeStyle = strokeColorRef.current;
-        ctx.lineWidth = 6;
+        ctx.lineWidth = brushSizeRef.current;
       }
 
       if (!airDrawingActiveStrokeRef.current || !airPrevPointRef.current) {
@@ -254,12 +276,16 @@ export default function MagicCanvasPage() {
     const ctx = canvas.getContext('2d');
     const { x, y } = getCoords(e);
     drawingRef.current = true;
+    canvas.setPointerCapture(e.pointerId);
+    ctx.globalCompositeOperation = erasing ? 'destination-out' : 'source-over';
     ctx.strokeStyle = strokeColor;
-    ctx.lineWidth = 6;
+    ctx.lineWidth = erasing ? 40 : brushSize;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.beginPath();
     ctx.moveTo(x, y);
+    ctx.lineTo(x, y);
+    ctx.stroke(); // a single tap leaves a dot
   };
 
   const handlePointerMove = (e) => {
@@ -282,6 +308,21 @@ export default function MagicCanvasPage() {
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     setStrokesCompleted(0);
+  };
+
+  const downloadPicture = () => {
+    const source = canvasRef.current;
+    const out = document.createElement('canvas');
+    out.width = source.width;
+    out.height = source.height;
+    const ctx = out.getContext('2d');
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, out.width, out.height);
+    ctx.drawImage(source, 0, 0);
+    const link = document.createElement('a');
+    link.href = out.toDataURL('image/png');
+    link.download = 'my-magic-drawing.png';
+    link.click();
   };
 
   const handleSaveSession = async () => {
@@ -311,6 +352,7 @@ export default function MagicCanvasPage() {
           metrics: {
             strokesCompleted,
             focusScore: telemetry.focusScore,
+            stars: Math.min(5, Math.floor(strokesCompleted / 3)),
           },
         }),
       });
@@ -320,268 +362,128 @@ export default function MagicCanvasPage() {
     }
   };
 
+  const stars = Math.min(5, Math.floor(strokesCompleted / 3));
+  const gestureText = {
+    draw: '☝️ Drawing!',
+    erase: '✌️ Erasing',
+    clear: '🖐️ Hold still to clear…',
+    idle: '✊ Resting',
+  };
+
   return (
-    <main className={`${childMode ? 'max-w-xl' : 'max-w-5xl'} mx-auto px-4 sm:px-6 py-10 space-y-6`}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-2xl sm:text-3xl font-semibold">Magic Canvas</h1>
-          <p className="text-sm" style={{ color: 'var(--text-body)' }}>
-            Draw with your pointer, touch, or air-drawing hand gestures at your own pace.
-          </p>
-        </div>
-
-        {mlSource && !childMode && (
-          <span
-            className="text-xs font-medium px-2.5 py-1 rounded-md border"
-            style={{
-              backgroundColor: 'var(--surface-card)',
-              borderColor: 'var(--border-subtle)',
-              color: 'var(--text-body)',
-            }}
-          >
-            Engine: {mlSource === 'python-ml' ? 'Python ML (MediaPipe)' : 'Fallback'}
-          </span>
-        )}
+    <PlayShell
+      tone="canvas"
+      emoji="🎨"
+      title="Magic Canvas"
+      subtitle="Paint with your finger, or draw in the air!"
+      engine={!childMode && mlSource && (mlSource === 'python-ml' ? 'Engine: Python ML (MediaPipe)' : 'Engine: offline')}
+    >
+      <div className="flex flex-wrap justify-center gap-3">
+        <button type="button" aria-pressed={inputMode === 'pointer'} onClick={() => handleSelectInputMode('pointer')} className="play-btn">
+          <Hand className="w-5 h-5" /> Finger / Mouse
+        </button>
+        <button type="button" aria-pressed={inputMode === 'camera'} onClick={() => inputMode !== 'camera' && handleSelectInputMode('camera')} className="play-btn">
+          <Camera className="w-5 h-5" /> Air Magic
+        </button>
+        <button type="button" aria-pressed={drawMode === 'free'} onClick={() => setDrawMode('free')} className="play-btn">
+          🖌️ Free Draw
+        </button>
+        <button type="button" aria-pressed={drawMode === 'trace'} onClick={() => setDrawMode('trace')} className="play-btn">
+          ✏️ Trace
+        </button>
+        {drawMode === 'trace' && SHAPES.map((s) => (
+          <button key={s} type="button" aria-pressed={traceShape === s} onClick={() => setTraceShape(s)} className="play-btn">
+            {s}
+          </button>
+        ))}
       </div>
 
-      {/* Controls Bar */}
-      <div
-        className="rounded-xl border p-4 flex flex-wrap items-center justify-between gap-4"
-        style={{ backgroundColor: 'var(--surface-card)', borderColor: 'var(--border-subtle)' }}
-      >
-        {/* Input Method Toggle */}
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="play-card flex flex-wrap items-center justify-center gap-4">
+        {PALETTE.map((c) => (
           <button
+            key={c.value}
             type="button"
-            onClick={() => handleSelectInputMode('pointer')}
-            className="px-4 py-2 rounded-lg border text-sm font-medium inline-flex items-center gap-1.5 cursor-pointer"
-            style={{
-              backgroundColor: inputMode === 'pointer' ? 'var(--accent-primary)' : 'var(--bg-primary)',
-              color: inputMode === 'pointer' ? '#FFFFFF' : 'var(--text-heading)',
-              borderColor: inputMode === 'pointer' ? 'var(--accent-primary)' : 'var(--border-subtle)',
-            }}
-          >
-            <Hand className="w-4 h-4" />
-            <span>Mouse / Touch</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => handleSelectInputMode('camera')}
-            className="px-4 py-2 rounded-lg border text-sm font-medium inline-flex items-center gap-1.5 cursor-pointer"
-            style={{
-              backgroundColor: inputMode === 'camera' ? 'var(--accent-primary)' : 'var(--bg-primary)',
-              color: inputMode === 'camera' ? '#FFFFFF' : 'var(--text-heading)',
-              borderColor: inputMode === 'camera' ? 'var(--accent-primary)' : 'var(--border-subtle)',
-            }}
-          >
-            <Camera className="w-4 h-4" />
-            <span>Air Drawing (Camera ML)</span>
-          </button>
-        </div>
-
-        {/* Free Draw vs Trace */}
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setDrawMode('free')}
-            className="px-3.5 py-2 rounded-lg border text-sm font-medium cursor-pointer"
-            style={{
-              backgroundColor: drawMode === 'free' ? 'var(--accent-sage)' : 'var(--bg-primary)',
-              color: drawMode === 'free' ? 'var(--accent-primary)' : 'var(--text-heading)',
-              borderColor: 'var(--border-subtle)',
-            }}
-          >
-            Free Draw
-          </button>
-          <button
-            type="button"
-            onClick={() => setDrawMode('trace')}
-            className="px-3.5 py-2 rounded-lg border text-sm font-medium cursor-pointer"
-            style={{
-              backgroundColor: drawMode === 'trace' ? 'var(--accent-sage)' : 'var(--bg-primary)',
-              color: drawMode === 'trace' ? 'var(--accent-primary)' : 'var(--text-heading)',
-              borderColor: 'var(--border-subtle)',
-            }}
-          >
-            Trace Shape
-          </button>
-
-          {drawMode === 'trace' && (
-            <select
-              value={traceShape}
-              onChange={(e) => setTraceShape(e.target.value)}
-              className="px-3 py-2 rounded-lg border text-sm"
-              style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-primary)' }}
-            >
-              {SHAPES.map((s) => (
-                <option key={s} value={s}>{s}</option>
-              ))}
-            </select>
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {PALETTE.map((c) => (
-            <button
-              key={c.value}
-              type="button"
-              aria-label={`Color ${c.label}`}
-              onClick={() => setStrokeColor(c.value)}
-              className="w-8 h-8 rounded-full border-2 cursor-pointer"
-              style={{
-                backgroundColor: c.value,
-                borderColor: strokeColor === c.value ? 'var(--text-heading)' : 'transparent',
-                minHeight: '32px',
-              }}
-            />
-          ))}
-
-          <button
-            type="button"
-            onClick={clearCanvas}
-            className="px-3 py-2 rounded-lg border text-sm font-medium inline-flex items-center gap-1.5 cursor-pointer"
-            style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-primary)' }}
-          >
-            <RotateCcw className="w-4 h-4" />
-            <span>Clear</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Canvas & Optional Air Drawing Webcam Preview */}
-      <div className={`grid grid-cols-1 ${inputMode === 'camera' && !childMode ? 'lg:grid-cols-12' : ''} gap-5`}>
-        <div
-          className={`${inputMode === 'camera' && !childMode ? 'lg:col-span-8' : ''} rounded-xl border p-4 relative`}
-          style={{ backgroundColor: 'var(--bg-primary)', borderColor: 'var(--border-subtle)' }}
-        >
-          {drawMode === 'trace' && (
-            <svg
-              viewBox="0 0 800 450"
-              className="w-full h-full absolute inset-0 pointer-events-none p-4"
-            >
-              {traceShape === 'Circle' && (
-                <circle
-                  cx="400"
-                  cy="225"
-                  r="140"
-                  fill="none"
-                  stroke="#9CA3AF"
-                  strokeWidth="4"
-                  strokeDasharray="10 10"
-                />
-              )}
-              {traceShape === 'Square' && (
-                <rect
-                  x="260"
-                  y="85"
-                  width="280"
-                  height="280"
-                  fill="none"
-                  stroke="#9CA3AF"
-                  strokeWidth="4"
-                  strokeDasharray="10 10"
-                />
-              )}
-              {traceShape === 'Triangle' && (
-                <polygon
-                  points="400,75 240,365 560,365"
-                  fill="none"
-                  stroke="#9CA3AF"
-                  strokeWidth="4"
-                  strokeDasharray="10 10"
-                />
-              )}
-            </svg>
-          )}
-
-          {inputMode === 'camera' && airStatus?.handDetected && (
-            <div
-              className="absolute w-4 h-4 rounded-full pointer-events-none z-20 border-2 border-white"
-              style={{
-                left: `${airStatus.cursorX * 100}%`,
-                top: `${airStatus.cursorY * 100}%`,
-                transform: 'translate(-50%, -50%)',
-                backgroundColor: airStatus.isDrawing ? strokeColor : 'var(--accent-secondary)',
-              }}
-            />
-          )}
-
-          <canvas
-            ref={canvasRef}
-            width={800}
-            height={450}
-            onPointerDown={handlePointerDown}
-            onPointerMove={handlePointerMove}
-            onPointerUp={handlePointerUp}
-            onPointerLeave={handlePointerUp}
-            className="w-full aspect-[16/9] rounded-lg touch-none cursor-crosshair relative z-10"
+            aria-label={`Color ${c.label}`}
+            aria-pressed={!erasing && strokeColor === c.value}
+            onClick={() => { setStrokeColor(c.value); setErasing(false); }}
+            className="play-swatch"
+            style={{ backgroundColor: c.value }}
           />
+        ))}
+        {BRUSHES.map((b) => (
+          <button key={b.label} type="button" aria-label={`${b.label} brush`} aria-pressed={brushSize === b.size} onClick={() => setBrushSize(b.size)} className="play-btn">
+            <span className="block rounded-full" style={{ width: b.size, height: b.size, backgroundColor: strokeColor }} />
+          </button>
+        ))}
+        {inputMode === 'pointer' && (
+          <button type="button" aria-pressed={erasing} onClick={() => setErasing((v) => !v)} className="play-btn">
+            <Eraser className="w-5 h-5" /> Eraser
+          </button>
+        )}
+        <button type="button" onClick={clearCanvas} className="play-btn">
+          <RotateCcw className="w-5 h-5" /> Clear
+        </button>
+        <button type="button" onClick={downloadPicture} className="play-btn">
+          <Download className="w-5 h-5" /> Keep Picture
+        </button>
+      </div>
+
+      <div className={`grid grid-cols-1 ${inputMode === 'camera' ? 'lg:grid-cols-12' : ''} gap-5`}>
+        <div className={`${inputMode === 'camera' ? 'lg:col-span-8' : ''} play-card self-start`}>
+          <div className="relative aspect-[16/9]">
+            {drawMode === 'trace' && (
+              <svg viewBox="0 0 800 450" className="w-full h-full absolute inset-0 pointer-events-none">
+                {traceShape === 'Circle' && <circle cx="400" cy="225" r="160" fill="none" stroke="#9CA3AF" strokeWidth="8" strokeDasharray="18 16" />}
+                {traceShape === 'Square' && <rect x="250" y="75" width="300" height="300" fill="none" stroke="#9CA3AF" strokeWidth="8" strokeDasharray="18 16" />}
+                {traceShape === 'Triangle' && <polygon points="400,60 220,380 580,380" fill="none" stroke="#9CA3AF" strokeWidth="8" strokeDasharray="18 16" />}
+              </svg>
+            )}
+            <canvas
+              ref={canvasRef}
+              width={800}
+              height={450}
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerUp}
+              onPointerCancel={handlePointerUp}
+              className="w-full h-full touch-none cursor-crosshair relative z-10"
+            />
+            {inputMode === 'camera' && airStatus?.handDetected && (
+              <div
+                className="absolute w-6 h-6 rounded-full pointer-events-none z-20 border-4 border-white shadow-lg"
+                style={{
+                  left: `${airStatus.cursorX * 100}%`,
+                  top: `${airStatus.cursorY * 100}%`,
+                  transform: 'translate(-50%, -50%)',
+                  backgroundColor: airStatus.isDrawing ? strokeColor : '#9CA3AF',
+                }}
+              />
+            )}
+          </div>
         </div>
 
         {inputMode === 'camera' && (
-          <div
-            className={`${childMode ? '' : 'lg:col-span-4'} rounded-xl border p-4 space-y-3`}
-            style={{ backgroundColor: 'var(--surface-card)', borderColor: 'var(--border-subtle)' }}
-          >
-            <p className="text-xs font-medium uppercase tracking-wider" style={{ color: 'var(--accent-primary)' }}>
-              Air Drawing Camera
+          <div className="lg:col-span-4 play-card space-y-3 self-start">
+            <div className="play-stage aspect-video">
+              <video ref={videoRef} autoPlay playsInline muted />
+            </div>
+            <p className="text-xl font-bold text-center" role="status">
+              {mlSource === 'fallback'
+                ? 'The hand helper is resting. Ask a grown-up to start it.'
+                : airStatus?.handDetected ? gestureText[airStatus.gesture] : '👋 Show me your hand!'}
             </p>
-            <video
-              ref={videoRef}
-              autoPlay
-              playsInline
-              muted
-              className="w-full aspect-video rounded-lg object-cover border"
-              style={{ borderColor: 'var(--border-subtle)', transform: 'scaleX(-1)' }}
-            />
-            <p className="text-xs" style={{ color: 'var(--text-body)' }}>
-              Index finger up = Draw · Two fingers = Erase · Open hand = Clear
-            </p>
-            {airStatus && (
-              <p className="text-xs font-medium" style={{ color: 'var(--text-heading)' }}>
-                Gesture: {airStatus.handDetected ? airStatus.gesture : 'No hand detected'}
-              </p>
-            )}
+            <p className="text-center">☝️ Draw · ✌️ Erase · 🖐️ Hold to clear</p>
           </div>
         )}
       </div>
 
-      {webcamError && (
-        <p className="text-xs" style={{ color: 'var(--accent-secondary)' }}>
-          {webcamError}
-        </p>
-      )}
+      {webcamError && <p className="play-card text-center">{webcamError}</p>}
 
-      {/* Footer Actions */}
-      <div
-        className="rounded-xl border p-4 flex flex-wrap items-center justify-between gap-4"
-        style={{ backgroundColor: 'var(--surface-card)', borderColor: 'var(--border-subtle)' }}
-      >
-        <div className="flex items-center gap-6 text-sm">
-          <span>
-            Strokes: <strong>{strokesCompleted}</strong>
-          </span>
-          <span>
-            Time: <strong>{elapsedSeconds}s</strong>
-          </span>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleSaveSession}
-          className="px-5 py-2.5 rounded-lg text-white text-sm font-medium inline-flex items-center gap-2 cursor-pointer"
-          style={{ backgroundColor: 'var(--accent-primary)' }}
-        >
-          <Save className="w-4 h-4" />
-          <span>Finish &amp; Save Session</span>
-        </button>
-      </div>
-
-      {saveMessage && (
-        <p className="text-sm text-center" style={{ color: 'var(--text-body)' }}>
-          {saveMessage}
-        </p>
-      )}
-    </main>
+      <SaveBar onSave={handleSaveSession} message={saveMessage}>
+        <Stat emoji="⭐" label="Stars" value={'★'.repeat(stars) + '☆'.repeat(5 - stars)} />
+        <Stat emoji="🖍️" label="Lines" value={strokesCompleted} />
+        <Stat emoji="⏰" label="Time" value={`${elapsedSeconds}s`} />
+      </SaveBar>
+    </PlayShell>
   );
 }
