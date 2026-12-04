@@ -19,48 +19,17 @@ async function proxyToPython(endpoint, payload) {
   }
 }
 
+// No offline fallback: a screening result must come from the trained model.
 async function runScreenerModel(payload) {
   const remote = await proxyToPython('/screener', {
+    group: payload.group,
     answers: payload.answers,
     age: Number(payload.age),
     sex: payload.sex,
     jaundice: Boolean(payload.jaundice),
-    familyAsd: Boolean(payload.familyAsd ?? payload.family),
+    familyAsd: Boolean(payload.familyAsd),
   });
-  if (remote) return { ...remote, source: 'python-ml' };
-
-  const answers = payload.answers || {};
-  const values = Array.isArray(answers) ? answers : Object.values(answers);
-  const qchatScore = values.reduce((sum, val) => sum + Number(val || 0), 0);
-
-  let riskLevel = 'No Risk';
-  let probability = Math.min(0.95, Math.max(0.08, qchatScore / 10));
-
-  if (qchatScore >= 7) {
-    riskLevel = 'High Risk';
-    probability = Number((0.72 + (qchatScore - 7) * 0.08).toFixed(2));
-  } else if (qchatScore >= 4) {
-    riskLevel = 'Medium Risk';
-    probability = Number((0.42 + (qchatScore - 4) * 0.09).toFixed(2));
-  } else {
-    riskLevel = 'No Risk';
-    probability = Number((0.1 + qchatScore * 0.07).toFixed(2));
-  }
-
-  const recommendedModules =
-    riskLevel === 'High Risk'
-      ? ['emotion-mirror', 'magic-canvas', 'magic-drum']
-      : riskLevel === 'Medium Risk'
-        ? ['emotion-mirror', 'magic-canvas']
-        : ['magic-canvas', 'magic-drum'];
-
-  return {
-    qchatScore,
-    riskLevel,
-    probability: Math.min(0.98, probability),
-    recommendedModules,
-    source: 'fallback',
-  };
+  return remote ? { ...remote, source: 'python-ml' } : null;
 }
 
 async function runEmotionMirrorModel(payload) {

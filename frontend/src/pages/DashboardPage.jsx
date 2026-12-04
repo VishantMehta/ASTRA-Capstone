@@ -262,7 +262,7 @@ export default function DashboardPage() {
             <div>
               <p className="text-lg font-semibold">{latestScreening.riskLevel}</p>
               <p className="text-xs" style={{ color: 'var(--text-body)' }}>
-                Q-CHAT-10: {latestScreening.qchatScore} / 10
+                AQ-10: {latestScreening.qchatScore} / 10
               </p>
             </div>
           ) : (

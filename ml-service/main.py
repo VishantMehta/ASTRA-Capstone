@@ -17,7 +17,7 @@ import time
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, List, Literal, Optional, Tuple
 
 os.environ.setdefault("OPENCV_AVFOUNDATION_SKIP_AUTH", "1")
 
@@ -251,12 +251,12 @@ app.add_middleware(
 # ---------------------------------------------------------------------------
 
 class ScreenerRequest(BaseModel):
-    answers: Union[Dict[str, int], List[int]]
-    age: int = Field(..., ge=1, le=19)
-    sex: Union[str, int]
-    jaundice: Union[bool, int] = False
-    family: Optional[Union[bool, int]] = None
-    familyAsd: Optional[Union[bool, int]] = None
+    group: Literal["child", "adolescent"]
+    answers: List[Literal[0, 1]] = Field(..., min_length=10, max_length=10)  # 0 = Yes, 1 = No
+    age: int
+    sex: Literal["m", "f"]
+    jaundice: bool
+    familyAsd: bool
 
 
 class EmotionMirrorRequest(BaseModel):
@@ -292,58 +292,43 @@ def health():
 # 1. POST /screener
 # ---------------------------------------------------------------------------
 
-def _normalize_answers(answers: Union[Dict[str, int], List[int]]) -> List[int]:
-    if isinstance(answers, list):
-        if len(answers) != 10:
-            raise HTTPException(status_code=400, detail="answers list must have exactly 10 items")
-        return [int(bool(x)) for x in answers]
-    return [int(bool(answers.get(f"A{i}", 0))) for i in range(1, 11)]
+# Same logic as Screening/app.py. The datasets store each item as the AQ-10 item
+# code (0/1): for these items "Yes" is coded 1, for all others "No" is coded 1.
+AGREE_CODED = {"child": {1, 5, 7, 10}, "adolescent": {1, 5, 8, 10}}
 
 
-def _normalize_sex(sex: Union[str, int]) -> int:
-    if isinstance(sex, int):
-        return 1 if sex == 1 else 0
-    return 1 if str(sex).strip().lower() in ("m", "male", "1") else 0
+def encode_answers(group: str, answers: List[int]) -> List[int]:
+    return [int((choice == 0) == (number in AGREE_CODED[group])) for number, choice in enumerate(answers, 1)]
 
 
 @app.post("/screener")
 def predict_screener(payload: ScreenerRequest):
-    answer_vec = _normalize_answers(payload.answers)
-    qchat_score = int(sum(answer_vec))
-    sex_num = _normalize_sex(payload.sex)
-    jaundice_num = int(bool(payload.jaundice))
-    family_val = payload.familyAsd if payload.familyAsd is not None else payload.family
-    family_num = int(bool(family_val))
+    bundle = state["screener_models"].get(payload.group)
+    if bundle is None:
+        raise HTTPException(status_code=503, detail="Screening model is not loaded")
 
-    group = "child" if payload.age <= 11 else "adolescent"
-    bundle = state["screener_models"].get(group)
+    low, high = bundle["age_range"]
+    if not low <= payload.age <= high:
+        raise HTTPException(status_code=400, detail=f"Age must be from {low} to {high}.")
 
-    if bundle is not None:
-        features = bundle["features"]
-        row = answer_vec + [payload.age, sex_num, jaundice_num, family_num]
-        frame = pd.DataFrame([row], columns=features)
-        model = bundle["model"]
-        pos_idx = list(model.classes_).index(1)
-        probability = float(model.predict_proba(frame)[0][pos_idx])
-    else:
-        # Fallback if .pkl could not load due to NumPy pickle incompatibility
-        probability = min(0.95, max(0.08, qchat_score / 10.0))
-
-    if probability >= 0.7 or qchat_score >= 7:
-        risk_level = "High Risk"
-        recommended_modules = ["emotion-mirror", "magic-canvas", "magic-drum"]
-    elif probability >= 0.4 or qchat_score >= 4:
-        risk_level = "Medium Risk"
-        recommended_modules = ["emotion-mirror", "magic-canvas"]
-    else:
-        risk_level = "No Risk"
-        recommended_modules = ["magic-canvas", "magic-drum"]
+    items = encode_answers(payload.group, payload.answers)
+    row = items + [payload.age, int(payload.sex == "m"), int(payload.jaundice), int(payload.familyAsd)]
+    frame = pd.DataFrame([row], columns=bundle["features"])
+    model = bundle["model"]
+    probability = float(model.predict_proba(frame)[0][list(model.classes_).index(1)])
+    positive = probability >= bundle["threshold"]
 
     return {
-        "qchatScore": qchat_score,
-        "riskLevel": risk_level,
-        "probability": round(probability, 2),
-        "recommendedModules": recommended_modules,
+        "group": payload.group,
+        "encodedAnswers": items,
+        "qchatScore": sum(items),
+        "outcome": "Positive" if positive else "Negative",
+        "probability": probability,
+        "showScore": bool(bundle["show_score"]),
+        # App-level suggestion for practice activities; not a model output.
+        "recommendedModules": ["emotion-mirror", "magic-canvas", "magic-drum"]
+        if positive
+        else ["magic-canvas", "magic-drum"],
     }
 
 

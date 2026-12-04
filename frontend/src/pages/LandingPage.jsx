@@ -160,7 +160,7 @@ export default function LandingPage() {
           <div className="space-y-3 divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
             <div className="pt-1 flex items-center justify-between text-sm">
               <span style={{ color: 'var(--text-body)' }}>Screener</span>
-              <span className="font-semibold" style={{ color: 'var(--text-heading)' }}>Q-CHAT-10</span>
+              <span className="font-semibold" style={{ color: 'var(--text-heading)' }}>AQ-10</span>
             </div>
             <div className="pt-3 flex items-center justify-between text-sm">
               <span style={{ color: 'var(--text-body)' }}>Practice Modules</span>

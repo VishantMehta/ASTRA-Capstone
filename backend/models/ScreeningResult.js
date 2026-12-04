@@ -7,6 +7,7 @@ const screeningResultSchema = new mongoose.Schema(
       ref: 'User',
       required: false,
     },
+    group: { type: String, enum: ['child', 'adolescent'] },
     answers: {
       A1: { type: Number, required: true, min: 0, max: 1 },
       A2: { type: Number, required: true, min: 0, max: 1 },
@@ -46,7 +47,8 @@ const screeningResultSchema = new mongoose.Schema(
     },
     riskLevel: {
       type: String,
-      enum: ['No Risk', 'Medium Risk', 'High Risk'],
+      // The first three are results saved before the model's own outcome was used.
+      enum: ['No Risk', 'Medium Risk', 'High Risk', 'Positive screening', 'Negative screening'],
       required: true,
     },
     probability: {
