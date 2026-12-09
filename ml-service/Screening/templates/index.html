@@ -1,16 +1,130 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ASTRA Screening</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Preliminary Behavioral Screener</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-  <header><b>ASTRA</b><span>Autism Therapeutic &amp; Resource Assistant</span></header>
-  <main id="view" aria-live="polite"></main>
-  <footer>This is a screening support tool, not a diagnosis. Answers are not saved.</footer>
-  <script>const CONFIG = {{ config|tojson }};</script>
-  <script src="{{ url_for('static', filename='app.js') }}"></script>
+    <div class="container">
+        <header id="main-header">
+            <h1>Preliminary Behavioral Screener</h1>
+            <p>AQ-10 questionnaire for ages 4 to 16, evaluated by a trained model.</p>
+        </header>
+
+        <div class="info-banner" id="info-banner">
+            <span class="info-icon">i</span>
+            <span>This is a screening support tool, not a diagnosis.</span>
+        </div>
+
+        <!-- Step 1: Group Selection -->
+        <section id="step-group" class="card">
+            <h2>Choose the age group of the person being screened</h2>
+            <div class="group-cards">
+                <button type="button" class="group-card" data-group="child">
+                    <span class="emoji">🧒</span>
+                    <strong>Child Screening</strong>
+                    <span>Ages 4–11</span>
+                </button>
+                <button type="button" class="group-card" data-group="adolescent">
+                    <span class="emoji">🧑</span>
+                    <strong>Adolescent Screening</strong>
+                    <span>Ages 12–16</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Step 2: Details Form -->
+        <section id="step-details" class="card hidden">
+            <h2 id="details-title">Child screening: a few details first</h2>
+            <form id="details-form">
+                <label>
+                    <span id="age-label">Age (4–11 years)</span>
+                    <input type="number" id="Age" name="Age" step="1" min="4" max="11" required>
+                </label>
+                <label>
+                    Sex
+                    <select id="Sex" name="Sex" required>
+                        <option value="" selected disabled>Select</option>
+                        <option value="1">Male</option>
+                        <option value="0">Female</option>
+                    </select>
+                </label>
+                <label>
+                    Born with jaundice?
+                    <select id="Jauundice" name="Jauundice" required>
+                        <option value="" selected disabled>Select</option>
+                        <option value="0">No</option>
+                        <option value="1">Yes</option>
+                    </select>
+                </label>
+                <label>
+                    Family member with autism?
+                    <select id="Family_ASD" name="Family_ASD" required>
+                        <option value="" selected disabled>Select</option>
+                        <option value="0">No</option>
+                        <option value="1">Yes</option>
+                    </select>
+                </label>
+                <div class="nav-row">
+                    <button type="button" id="btn-back-group" class="btn-secondary">Back</button>
+                    <button type="submit" class="btn-primary">Start questions</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Step 3: Questions Wizard -->
+        <section id="step-questions" class="card hidden">
+            <div class="progress-meta">
+                <span id="q-counter">Question 1 of 10</span>
+                <span id="q-answered">0 answered</span>
+            </div>
+            <div class="progress-track">
+                <div id="progress-fill" class="progress-fill"></div>
+            </div>
+            <h3 id="question-text" class="question-title"></h3>
+            <div class="yn-grid">
+                <button type="button" class="yn-btn" data-val="1">Yes</button>
+                <button type="button" class="yn-btn" data-val="0">No</button>
+            </div>
+            <div class="nav-row">
+                <button type="button" id="btn-prev-q" class="btn-ghost">&larr; Previous</button>
+                <button type="button" id="btn-next-q" class="btn-primary" disabled>Next &rarr;</button>
+            </div>
+        </section>
+
+        <!-- Step 4: Result Page -->
+        <section id="step-result" class="card hidden">
+            <h2>Screening Result</h2>
+            <div class="result-grid">
+                <div class="metric">
+                    <span class="label">Likelihood</span>
+                    <span id="res-prob" class="value">--%</span>
+                </div>
+                <div class="metric">
+                    <span class="label">Risk Band</span>
+                    <span id="res-band" class="badge">--</span>
+                </div>
+                <div class="metric">
+                    <span class="label">AQ-10 Score</span>
+                    <span id="res-aq10" class="value">-- / 10</span>
+                </div>
+            </div>
+            <p id="res-summary" class="summary"></p>
+            <div class="tips-box">
+                <h3>Recommended Next Steps</h3>
+                <ul id="res-tips"></ul>
+            </div>
+            <div class="nav-row center">
+                <button type="button" id="btn-restart" class="btn-primary">Start New Screening</button>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        window.INITIAL_QUESTIONS = {{ questions | tojson }};
+    </script>
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>
 </html>

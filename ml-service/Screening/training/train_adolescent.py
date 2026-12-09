@@ -1,4 +1,8 @@
-from common import train
+from common import train_and_save
 
 if __name__ == "__main__":
-    train("adolescent", "Autism-Adolescent-Data_noise.arff", age_range=(12, 16))
+    train_and_save(
+        data_file="Autism-Adolescent-Data.arff",
+        model_out="models/adolescent_model.pkl",
+        report_out="models/adolescent_report.json",
+    )

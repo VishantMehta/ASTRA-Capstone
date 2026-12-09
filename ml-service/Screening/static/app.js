@@ -1,104 +1,147 @@
-const view = document.getElementById('view');
-const NAMES = { child: 'Child', adolescent: 'Adolescent' };
-let state;
+let currentGroup = "child";
+let currentQuestionIdx = 0;
+let answers = Array(10).fill(null);
 
-function show(html) {
-  view.innerHTML = '<section class="card">' + html + '</section>';
-  window.scrollTo(0, 0);
-}
-const on = (sel, fn) => view.querySelectorAll(sel).forEach(el => el.onclick = () => fn(el));
+const stepGroup = document.getElementById("step-group");
+const stepDetails = document.getElementById("step-details");
+const stepQuestions = document.getElementById("step-questions");
+const stepResult = document.getElementById("step-result");
 
-function home() {
-  state = null;
-  const option = (key, icon) => `<button class="option" data-group="${key}"><i>${icon}</i>
-    <strong>${NAMES[key]} Screening</strong><small>Ages ${CONFIG.groups[key].ages.join('–')}</small></button>`;
-  show(`<h1>Welcome to ASTRA</h1><p class="muted">Choose the age group of the person being screened.</p>
-    <div class="options">${option('child', '🧒')}${option('adolescent', '🧑')}</div>`);
-  on('[data-group]', el => {
-    state = { group: el.dataset.group, details: {}, answers: Array(10).fill(null), step: 0 };
-    details();
-  });
+function showStep(stepEl) {
+    [stepGroup, stepDetails, stepQuestions, stepResult].forEach((el) => el.classList.add("hidden"));
+    stepEl.classList.remove("hidden");
 }
 
-function details() {
-  const [low, high] = CONFIG.groups[state.group].ages;
-  const d = state.details;
-  const select = (name, label, options) => `<label>${label}<select name="${name}" required>
-    <option value="">Select</option>${options.map(([v, t]) =>
-      `<option value="${v}" ${d[name] === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
-  const yesNo = [[0, 'No'], [1, 'Yes']];
-  show(`<p class="tag">${NAMES[state.group]} screening</p><h2>A few details first</h2>
-    <form id="form">
-      <label>Age (${low}–${high} years)<input name="age" type="number" min="${low}" max="${high}" step="1" required value="${d.age ?? ''}"></label>
-      ${select('sex', 'Sex', [[1, 'Male'], [0, 'Female']])}
-      ${select('jaundice', 'Born with jaundice?', yesNo)}
-      ${select('family', 'Family member with autism?', yesNo)}
-      <div class="nav"><button type="button" class="ghost" id="back">Back</button><button class="primary">Start questions</button></div>
-    </form>`);
-  on('#back', home);
-  document.getElementById('form').onsubmit = e => {
-    e.preventDefault();
-    for (const [k, v] of new FormData(e.target)) d[k] = Number(v);
-    question();
-  };
-}
-
-function question() {
-  const { step, answers, group } = state;
-  const done = answers.filter(a => a !== null).length;
-  show(`<div class="meta"><span class="tag">Question ${step + 1} of 10</span><span class="muted">${done} answered</span></div>
-    <div class="progress" role="progressbar" aria-valuenow="${done}" aria-valuemin="0" aria-valuemax="10"><div style="width:${done * 10}%"></div></div>
-    <h2 class="question">${CONFIG.groups[group].questions[step]}</h2>
-    <div class="choices">${CONFIG.choices.map((c, i) =>
-      `<button class="choice ${answers[step] === i ? 'selected' : ''}" aria-pressed="${answers[step] === i}" data-i="${i}">${c}</button>`).join('')}</div>
-    <p id="error" class="error"></p>
-    <div class="nav"><button class="ghost" id="prev">Previous</button>
-      <button class="primary" id="next" ${answers[step] === null ? 'disabled' : ''}>${step === 9 ? 'See result' : 'Next'}</button></div>`);
-  on('[data-i]', el => { answers[step] = Number(el.dataset.i); question(); });
-  on('#prev', () => { if (step === 0) return details(); state.step--; question(); });
-  on('#next', () => { if (step === 9) return submit(); state.step++; question(); });
-}
-
-async function submit() {
-  const button = document.getElementById('next');
-  button.disabled = true;
-  button.textContent = 'Analysing…';
-  try {
-    const response = await fetch('/api/predict', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ group: state.group, ...state.details, answers: state.answers }),
+document.querySelectorAll(".group-card").forEach((card) => {
+    card.addEventListener("click", () => {
+        currentGroup = card.dataset.group;
+        const ageInput = document.getElementById("Age");
+        if (currentGroup === "child") {
+            document.getElementById("details-title").textContent = "Child screening: a few details first";
+            document.getElementById("age-label").textContent = "Age (4–11 years)";
+            ageInput.min = 4;
+            ageInput.max = 11;
+        } else {
+            document.getElementById("details-title").textContent = "Adolescent screening: a few details first";
+            document.getElementById("age-label").textContent = "Age (12–16 years)";
+            ageInput.min = 12;
+            ageInput.max = 16;
+        }
+        ageInput.value = "";
+        showStep(stepDetails);
     });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error);
-    report(result);
-  } catch (e) {
-    button.disabled = false;
-    button.textContent = 'See result';
-    document.getElementById('error').textContent = e.message || 'Could not reach the server.';
-  }
+});
+
+document.getElementById("btn-back-group").addEventListener("click", () => {
+    showStep(stepGroup);
+});
+
+document.getElementById("details-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    currentQuestionIdx = 0;
+    answers = Array(10).fill(null);
+    renderQuestion();
+    showStep(stepQuestions);
+});
+
+function renderQuestion() {
+    const questions = window.INITIAL_QUESTIONS[currentGroup];
+    document.getElementById("q-counter").textContent = `Question ${currentQuestionIdx + 1} of 10`;
+    const answeredCount = answers.filter((a) => a !== null).length;
+    document.getElementById("q-answered").textContent = `${answeredCount} answered`;
+    document.getElementById("progress-fill").style.width = `${((currentQuestionIdx + 1) / 10) * 100}%`;
+    document.getElementById("question-text").textContent = questions[currentQuestionIdx];
+
+    document.querySelectorAll(".yn-btn").forEach((btn) => {
+        btn.classList.toggle("selected", answers[currentQuestionIdx] === parseInt(btn.dataset.val, 10));
+    });
+
+    document.getElementById("btn-prev-q").style.visibility = currentQuestionIdx === 0 ? "hidden" : "visible";
+    const nextBtn = document.getElementById("btn-next-q");
+    nextBtn.disabled = answers[currentQuestionIdx] === null;
+    nextBtn.textContent = currentQuestionIdx === 9 ? "See Result →" : "Next →";
 }
 
-function report(r) {
-  const positive = r.predicted_class === 1;
-  const score = r.score === null
-    ? '<p class="muted">A reliable numerical score is not available for this model.</p>'
-    : `<div class="ring" style="--p:${r.score}"><div><strong>${r.score}</strong><small>out of 100</small></div></div>
-       <p class="muted">Screening score: the model's estimated positive-class probability (${r.score}%).
-       It is not the chance of having autism and not a measure of severity.</p>`;
-  show(`<p class="tag">ASTRA screening report</p>
-    <h2 class="outcome ${positive ? 'positive' : 'negative'}">${r.outcome} screening result</h2>
-    <p>${NAMES[r.group]} group · Predicted class ${r.predicted_class}</p>${score}
-    <h3>What this means</h3><p>${positive
-      ? 'The submitted questionnaire responses show a pattern associated with the positive class in the training dataset. Further assessment by a qualified professional may be appropriate.'
-      : 'The submitted questionnaire responses were classified into the negative class by the model. This result does not rule out autism or replace a professional assessment.'}</p>
-    <h3>Next step</h3><p>${positive
-      ? 'Consider consulting a qualified healthcare professional for further assessment.'
-      : 'If you have concerns about development or behaviour, speak with a qualified healthcare professional.'}</p>
-    <p class="note">This research model was trained on a small dataset and can be wrong.</p>
-    <div class="nav"><button class="ghost" id="print">Print</button><button class="primary" id="again">New screening</button></div>`);
-  on('#print', () => window.print());
-  on('#again', home);
-}
+document.querySelectorAll(".yn-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+        answers[currentQuestionIdx] = parseInt(btn.dataset.val, 10);
+        renderQuestion();
+    });
+});
 
-home();
+document.getElementById("btn-prev-q").addEventListener("click", () => {
+    if (currentQuestionIdx > 0) {
+        currentQuestionIdx--;
+        renderQuestion();
+    }
+});
+
+document.getElementById("btn-next-q").addEventListener("click", async () => {
+    if (currentQuestionIdx < 9) {
+        currentQuestionIdx++;
+        renderQuestion();
+        return;
+    }
+
+    const payload = {
+        group: currentGroup,
+        Age: parseInt(document.getElementById("Age").value, 10),
+        Sex: parseInt(document.getElementById("Sex").value, 10),
+        Jauundice: parseInt(document.getElementById("Jauundice").value, 10),
+        Family_ASD: parseInt(document.getElementById("Family_ASD").value, 10),
+    };
+    answers.forEach((val, idx) => {
+        payload[`A${idx + 1}`] = val;
+    });
+
+    const res = await fetch("/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+        alert(data.error || "Prediction failed.");
+        return;
+    }
+
+const BAND_TIPS = {
+    Low: [
+        "Responses indicate a low likelihood of autism-related traits at this time.",
+        "Continue monitoring developmental milestones, social communication, and daily routines.",
+        "If you still have specific concerns about behavior or learning, consider discussing them during a routine check-up."
+    ],
+    Moderate: [
+        "Responses suggest some traits that may warrant closer observation.",
+        "Keep a brief log of specific behaviors (e.g., social interactions, sensory sensitivities, or communication patterns).",
+        "Consider sharing these observations with a trusted advisor, educator, or specialist for further guidance."
+    ],
+    High: [
+        "Responses indicate a higher likelihood of autism-related traits and merit a formal evaluation.",
+        "Schedule a comprehensive assessment with a qualified specialist (such as a developmental pediatrician, child psychologist, or neurologist).",
+        "Bring a summary of these responses and examples of daily behaviors to help inform the professional evaluation."
+    ]
+};
+
+document.getElementById("res-prob").textContent = `${data.probability}%`;
+    const bandEl = document.getElementById("res-band");
+    bandEl.textContent = data.risk_band;
+    bandEl.className = `badge ${data.risk_band}`;
+    document.getElementById("res-aq10").textContent = `${data.aq10_score} / 10`;
+    document.getElementById("res-summary").textContent = data.prediction;
+
+    const tipsList = document.getElementById("res-tips");
+    tipsList.innerHTML = "";
+    (BAND_TIPS[data.risk_band] || []).forEach((tip) => {
+        const li = document.createElement("li");
+        li.textContent = tip;
+        tipsList.appendChild(li);
+    });
+
+    showStep(stepResult);
+});
+
+document.getElementById("btn-restart").addEventListener("click", () => {
+    document.getElementById("details-form").reset();
+    showStep(stepGroup);
+});

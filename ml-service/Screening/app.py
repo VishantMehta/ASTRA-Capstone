@@ -1,14 +1,16 @@
-"""ASTRA screening app. Loads one trained model per age group; stores no answers."""
-from pathlib import Path
-
+import json
+import os
 import joblib
 import pandas as pd
 from flask import Flask, jsonify, render_template, request
 
-BASE = Path(__file__).resolve().parent
-MODELS = {g: joblib.load(BASE / "models" / f"{g}_model.pkl") for g in ("child", "adolescent")}
+app = Flask(__name__)
 
-# AQ-10 wording, verbatim from the questionnaire sheets.
+FEATURE_NAMES = [
+    "A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9", "A10",
+    "Age", "Sex", "Jauundice", "Family_ASD",
+]
+
 QUESTIONS = {
     "child": [
         "S/he often notices small sounds when others do not",
@@ -36,57 +38,89 @@ QUESTIONS = {
     ],
 }
 
-CHOICES = ["Yes", "No"]  # Yes = agree with the statement, No = disagree
-
-# The datasets store each item as the AQ-10 item code (0/1), not as yes/no.
-# These are the items where "Yes" is coded 1; for all others "No" is coded 1.
-# This only encodes inputs. The result always comes from the trained model.
-AGREE_CODED = {"child": {1, 5, 7, 10}, "adolescent": {1, 5, 8, 10}}
-
-
-def encode(group, answers):
-    return [int((choice == 0) == (number in AGREE_CODED[group])) for number, choice in enumerate(answers, 1)]
+# Standard AQ-10 scoring: 1 point for Agree on items 1, 5, 7, 10 (child) / 1, 5, 8, 10 (adolescent)
+# and 1 point for Disagree on reverse-scored items.
+# Here the UI sends 0 or 1 directly for each A1-A10 item, or we can map Agree/Disagree in JS.
+MODELS = {}
+REPORTS = {}
 
 
-app = Flask(__name__)
+def load_artifacts():
+    for group in ("child", "adolescent"):
+        model_path = os.path.join("models", f"{group}_model.pkl")
+        report_path = os.path.join("models", f"{group}_report.json")
+        if os.path.exists(model_path):
+            MODELS[group] = joblib.load(model_path)
+        if os.path.exists(report_path):
+            with open(report_path, "r") as f:
+                REPORTS[group] = json.load(f)
 
 
-@app.get("/")
+def get_risk_band(prob: float) -> str:
+    if prob < 0.35:
+        return "Low"
+    if prob < 0.70:
+        return "Moderate"
+    return "High"
+
+
+@app.route("/")
 def index():
-    config = {g: {"questions": QUESTIONS[g], "ages": MODELS[g]["age_range"]} for g in MODELS}
-    return render_template("index.html", config={"groups": config, "choices": CHOICES})
+    return render_template("index.html", questions=QUESTIONS)
 
 
-@app.post("/api/predict")
+@app.route("/api/questions/<group>", methods=["GET"])
+def get_questions(group):
+    if group not in QUESTIONS:
+        return jsonify({"error": "Invalid group. Choose 'child' or 'adolescent'."}), 400
+    return jsonify({"group": group, "questions": QUESTIONS[group]})
+
+
+@app.route("/predict", methods=["POST"])
 def predict():
-    data = request.get_json(silent=True)
-    if not isinstance(data, dict) or data.get("group") not in ("child", "adolescent"):
-        return jsonify(error="Choose child or adolescent screening."), 400
-    group = data["group"]
-    bundle = MODELS[group]
-    low, high = bundle["age_range"]
+    if not MODELS:
+        load_artifacts()
 
-    age, answers = data.get("age"), data.get("answers")
-    if type(age) is not int or not low <= age <= high:
-        return jsonify(error=f"Age must be a whole number from {low} to {high}."), 400
-    if (not isinstance(answers, list) or len(answers) != 10
-            or any(type(a) is not int or a not in range(len(CHOICES)) for a in answers)):
-        return jsonify(error="Please answer all 10 questions."), 400
-    if any(type(data.get(k)) is not int or data[k] not in (0, 1) for k in ("sex", "jaundice", "family")):
-        return jsonify(error="Please complete all the details."), 400
+    data = request.get_json(force=True)
+    group = data.get("group", "child").lower()
+    if group not in MODELS:
+        return jsonify({"error": f"Model for '{group}' is not loaded."}), 400
 
-    row = encode(group, answers) + [age, data["sex"], data["jaundice"], data["family"]]
-    frame = pd.DataFrame([row], columns=bundle["features"])
-    model = bundle["model"]
-    proba = float(model.predict_proba(frame)[0][list(model.classes_).index(1)])
-    predicted = int(proba >= bundle["threshold"])
-    return jsonify(
-        group=group,
-        predicted_class=predicted,
-        outcome="Positive" if predicted else "Negative",
-        score=round(proba * 100, 1) if bundle["show_score"] else None,
-    )
+    try:
+        age = int(data["Age"])
+        if group == "child" and not (4 <= age <= 11):
+            return jsonify({"error": "Child age must be an integer between 4 and 11."}), 400
+        if group == "adolescent" and not (12 <= age <= 16):
+            return jsonify({"error": "Adolescent age must be an integer between 12 and 16."}), 400
+        row = {
+            **{f"A{i}": int(data[f"A{i}"]) for i in range(1, 11)},
+            "Age": age,
+            "Sex": int(data["Sex"]),
+            "Jauundice": int(data["Jauundice"]),
+            "Family_ASD": int(data["Family_ASD"]),
+        }
+    except (KeyError, ValueError, TypeError) as exc:
+        return jsonify({"error": f"Invalid input: {exc}"}), 400
+
+    df_input = pd.DataFrame([row], columns=FEATURE_NAMES)
+    model = MODELS[group]
+    if hasattr(model, "predict_proba"):
+        prob = float(model.predict_proba(df_input)[0][1])
+    else:
+        prob = float(model.predict(df_input)[0])
+
+    band = get_risk_band(prob)
+    aq10_score = sum(row[f"A{i}"] for i in range(1, 11))
+
+    return jsonify({
+        "group": group,
+        "probability": round(prob * 100, 2),
+        "risk_band": band,
+        "prediction": "ASD Traits Likely" if prob >= 0.5 else "ASD Traits Unlikely",
+        "aq10_score": aq10_score,
+    })
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000)
+    load_artifacts()
+    app.run(debug=True, port=5000)
